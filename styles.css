@@ -237,3 +237,81 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 .choice input { width:auto; min-width:auto; margin:0; accent-color:var(--moss); }
 .choice:has(input:checked) { background:#e9ecdf; border-color:var(--moss); }
 #allergy-detail p { font-size:.84rem; margin:8px 0; }
+/* Lugares y horarios de la celebración */
+.schedule article {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-color: #d3ddcf;
+  border-radius: 18px;
+  background: #fffdf7;
+  box-shadow: 0 14px 36px rgba(38, 61, 54, .06);
+}
+.schedule .plate {
+  border-radius: 10px 10px 2px 2px;
+}
+.venue-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(22px, 2.8vw, 36px);
+}
+.venue-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.venue-heading h3 {
+  margin: 0;
+}
+.venue-time {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  color: #426d73;
+  background: #eaf2ef;
+  border: 1px solid #c6d9d3;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 600 1rem/1.2 'DM Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.venue-copy p {
+  margin: 16px 0 26px;
+}
+.venue-copy .venue-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 11px 20px;
+  border: 1px solid #91ada0;
+  border-radius: 999px;
+  color: #31574a;
+  background: #f5faf5;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.venue-copy .venue-map:hover {
+  background: #e5f0e9;
+  border-color: #527a68;
+}
+@media (max-width: 720px) {
+  .venue-copy {
+    padding: 22px 18px 24px;
+  }
+  .venue-heading {
+    gap: 10px 14px;
+  }
+  .venue-time {
+    font-size: .9rem;
+  }
+}
