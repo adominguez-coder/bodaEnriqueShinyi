@@ -113,8 +113,3 @@ form.addEventListener('submit', async event => {
     result.textContent = message + ' Tus datos siguen en el formulario.';
   }
 });
-const heroImage = new Image();
-heroImage.addEventListener('load', () => {
-  document.querySelector('.hero-content').classList.add('has-hero-art');
-});
-heroImage.src = 'assets/bormujos.jpg';
