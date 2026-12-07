@@ -7,7 +7,7 @@
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<header><a class="monogram" href="#inicio" aria-label="Enrique y Shinyi, inicio">E <i>&amp;</i> S</a><nav aria-label="Principal"><a href="#dia">El gran día</a><a href="#historia">Nuestra historia</a><a class="pill" href="#confirmacion">Confirmar asistencia</a></nav></header>
+<header><a class="monogram" href="#inicio" aria-label="Enrique y Shinyi, inicio">E <i>&amp;</i> S</a><nav aria-label="Principal"><a href="#dia">El gran día</a><a href="#historia">Nuestra historia</a><a class="nav-faq" href="#preguntas">Preguntas</a><a class="pill" href="#confirmacion">Confirmar asistencia</a></nav></header>
 <main id="contenido">
 <section class="hero" id="inicio">
   <div class="hero-content">
@@ -44,6 +44,28 @@
 </div></article></div></section>
 <section class="story" id="historia"><div class="story-grid"><div class="plate mountain" role="img" aria-label="Tenerife, bajo el Teide"></div><div class="story-copy"><p class="eyebrow">Nuestra historia</p><h2>Bajo el Teide</h2><p>En Tenerife, a los pies del Teide, nos hicimos una pregunta pequeña para una vida entera. La montaña guardó la respuesta. Nosotros nos la trajimos a casa.</p><p>Este mayo volveremos a decir que sí. Y esta vez, al levantar la mirada, queremos veros ahí.</p></div></div></section>
 <section class="section transport" id="transporte"><div class="transport-copy"><p class="eyebrow">Transporte</p><h2>La vuelta en autobús</h2><p>Habrá autobús para los invitados. Al confirmar tu asistencia puedes indicar si lo usarás y votar qué combinación de horarios de vuelta prefieres.</p><p><a href="https://www.google.com/maps/dir/?api=1&amp;origin=Iglesia+Parroquial+Nuestra+Se%C3%B1ora+de+la+Encarnaci%C3%B3n+Bormujos&amp;destination=Hacienda+Tierra+Blanca+1+Salteras&amp;travelmode=driving" target="_blank" rel="noopener noreferrer" aria-label="Ver recorrido en coche de la iglesia a la hacienda">Ver recorrido &#8599;</a></p><ul class="options"><li><b>Opción A</b> 02:30 y 06:00</li><li><b>Opción B</b> 01:30, 03:30 y 06:00</li><li><b>Opción C</b> 03:00 y 06:00</li></ul></div><div class="plate bus" role="img" aria-label="Autobús para la boda"></div></section>
+<section class="faq" id="preguntas" aria-labelledby="faq-title">
+  <div class="section faq-inner">
+    <div class="faq-intro">
+      <p class="eyebrow">Para disfrutar del gran día</p>
+      <h2 id="faq-title">Preguntas frecuentes</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary><span>¿Están invitados los más pequeños?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+        <div class="faq-answer"><p>Adoramos a los niños y niñas, pero hemos soñado este día como una noche especial para que todos y todas podáis desconectar, brindar y disfrutar de la fiesta sin preocupaciones. Por eso, celebraremos nuestra boda con invitados a partir de 16 años. Gracias de corazón por acompañarnos, por entenderlo con tanto cariño y por regalaros esa noche con nosotros.</p></div>
+      </details>
+      <details class="faq-item">
+        <summary><span>¿Alguna recomendación sobre los colores?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+        <div class="faq-answer"><p>Como manda la tradición, dejamos el blanco para la novia, y también reservamos el azul para las damas de honor.</p><p>Para el resto, ¡nos encantará veros llenar la fiesta de colores, con el que más guapos y guapas os sintáis!</p></div>
+      </details>
+      <details class="faq-item">
+        <summary><span>¿Dónde podemos aparcar si vamos en coche?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+        <div class="faq-answer"><p>Para la ceremonia en Bormujos, tenéis una bolsa de aparcamiento en la calle Estacada de la Iglesia (junto al Colegio Público El Manantial), a solo 5 minutos andando de la Iglesia Parroquial Nuestra Señora de la Encarnación. Después, en Hacienda Tierra Blanca 1 (Salteras), disponéis de aparcamiento para invitados.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
 <section class="rsvp" id="confirmacion"><div class="section rsvp-grid"><div class="rsvp-heading"><p class="eyebrow">Confirmación de asistencia</p><h2>¿Nos acompañas?</h2><p>Cuéntanos si vendrás antes del<br><strong>15 de abril de 2027.</strong></p></div><form id="rsvp"><label for="name">Nombre</label><input id="name" name="name" required autocomplete="given-name" maxlength="120"><label for="surname">Apellidos</label><input id="surname" name="surname" autocomplete="family-name" required maxlength="160"><label for="attendance">¿Vendrás a la boda?</label><select id="attendance" name="attendance" required><option value="">Elige una respuesta</option><option value="yes">Sí, asistiré</option><option value="no">No podré asistir</option></select><fieldset id="guest-details"><legend>Detalles de asistencia</legend>
 <label for="partner">¿Vienes con tu pareja?</label>
 <select id="partner" name="partner" required><option value="">Elige una respuesta</option><option value="no">No, confirmo solo mi asistencia</option><option value="yes">Sí, confirmo también a mi pareja</option></select>
