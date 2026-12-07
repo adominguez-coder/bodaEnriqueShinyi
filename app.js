@@ -32,13 +32,28 @@ let attempt;
 
 function reflectAttendance() {
   const attending = fields.attendance.value === 'yes';
-  const riding = attending && fields.bus.value === 'yes';
-  details.hidden = !attending;
-  details.disabled = !attending;
+  const notAttending = fields.attendance.value === 'no';
+  const riding = !notAttending && fields.bus.value === 'yes';
+  details.hidden = notAttending;
+  details.disabled = notAttending;
   fields.bus.required = attending;
   voteWrap.hidden = !riding;
   fields.vote.disabled = !riding;
   fields.stop.disabled = !riding;
+  reflectAllergies(notAttending);
+}
+
+function reflectAllergies(notAttending) {
+  const wantsDetail = !notAttending && fields.allergyMode.value === 'indicate';
+  const options = [...form.querySelectorAll('input[name="allergyOption"]')];
+  const otherSelected = wantsDetail && options.some(option => option.value === 'Otros' && option.checked);
+  document.querySelector('#allergy-detail').hidden = !wantsDetail;
+  document.querySelector('#allergy-other-wrap').hidden = !otherSelected;
+  options.forEach(option => { option.disabled = !wantsDetail; });
+  fields.allergyOther.disabled = !otherSelected;
+  fields.allergyOther.required = otherSelected;
+  options[0].setCustomValidity(wantsDetail && !options.some(option => option.checked)
+    ? 'Selecciona al menos una opción alimentaria.' : '');
 }
 
 form.addEventListener('change', reflectAttendance);
@@ -52,7 +67,10 @@ form.addEventListener('submit', async event => {
     nombre: fields.namedItem('name').value.trim(),
     apellidos: fields.surname.value.trim(),
     asistira: attending,
-    alergias: attending ? fields.diet.value.trim() : '',
+    alergias: attending ? (fields.allergyMode.value === 'none' ? 'Ninguna' :
+      [...form.querySelectorAll('input[name="allergyOption"]:checked')].map(option =>
+        option.value === 'Otros' ? 'Otros: ' + fields.allergyOther.value.trim() : option.value
+      ).join(', ')) : '',
     usaraAutobus: riding,
     parada: riding ? fields.stop.value.trim() : '',
     cancion: attending ? fields.song.value.trim() : '',
