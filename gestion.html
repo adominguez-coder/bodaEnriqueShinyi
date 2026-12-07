@@ -1,9 +1,40 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Invitados · Enrique y Shinyi</title><link rel="stylesheet" href="/gestion.css"><script defer src="/gestion.js"></script></head>
-<body><main><header><a href="/">Enrique y Shinyi</a><button type="button" id="logout" hidden>Cerrar sesión</button></header>
-<h1>Gestión de invitados</h1>
-<form id="login"><label for="password">Contraseña de acceso</label><input id="password" type="password" autocomplete="current-password" maxlength="256" required><button>Entrar</button></form>
-<p id="status" role="status" aria-live="polite"></p>
-<section id="panel" hidden><div id="metrics"></div><h2>Preferencias de vuelta en autobús</h2><ul id="votes"></ul>
-<h2>Respuestas</h2><div class="filters"><label>Buscar invitado <input id="search" type="search" placeholder="Nombre o apellido"></label><button type="button" id="refresh">Actualizar</button></div><div id="guests"></div></section>
-</main></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Gestión de invitados · Enrique y Shinyi</title>
+  <link rel="stylesheet" href="gestion.css">
+  <script defer src="gestion.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">Enrique <span>&amp;</span> Shinyi</a>
+    <button class="text-button" type="button" id="logout" hidden>Cerrar sesión</button>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">8 de mayo de 2027</p><h1>Vuestros invitados</h1><p class="intro">Un lugar para organizar las respuestas de vuestro gran día.</p></div>
+      <a class="back-link" href="./">Volver a la invitación <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="notice" id="status" role="status" aria-live="polite" hidden></div>
+    <form id="login" class="login-card">
+      <p class="eyebrow">Acceso privado</p>
+      <h2>Bienvenidos</h2>
+      <p>Introduce la contraseña para consultar las confirmaciones.</p>
+      <label for="password">Contraseña</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <button class="primary" type="submit">Entrar a gestión <span aria-hidden="true">→</span></button>
+      <p class="login-foot">Enrique &amp; Shinyi · 2027</p>
+    </form>
+    <section id="panel" hidden aria-label="Gestión de respuestas">
+      <div class="section-heading"><div><p class="eyebrow">En un vistazo</p><h2>Resumen de invitados</h2></div><button type="button" id="refresh" class="secondary">Actualizar respuestas</button></div>
+      <div id="metrics" class="metrics"></div>
+      <section class="votes-section"><p class="eyebrow">Transporte</p><h2>Preferencias de vuelta</h2><p>Votos recibidos para cada propuesta de horario.</p><ul id="votes" class="votes"></ul></section>
+      <section class="responses"><div class="section-heading"><div><p class="eyebrow">Confirmaciones</p><h2>Respuestas</h2></div><label class="search-label" for="search">Buscar invitado<input id="search" type="search" placeholder="Nombre o apellido"></label></div><div id="guests"></div></section>
+    </section>
+  </main>
+  <footer>Enrique &amp; Shinyi <span>·</span> 08.05.2027</footer>
+</body>
+</html>
