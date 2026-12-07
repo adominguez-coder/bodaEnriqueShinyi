@@ -1,3 +1,4 @@
+import * as appsScript from './apps-script.mjs';
 import { readFile } from 'node:fs/promises';
 import { createHash, createSign } from 'node:crypto';
 
@@ -53,6 +54,7 @@ async function getSheetId() {
 
 const fields = ['nombre','apellidos','asistencia','alergias','autobus','parada','cancion','comentarios','submissionId','fechaCliente','estado','cubierto','voto'];
 export async function listGuests() {
+  if (appsScript.isConfigured()) return appsScript.listGuests();
   const {values = []} = await sheets('B2:N');
   return values.map((cells, i) => ({
     row:i + 2, ...Object.fromEntries(fields.map((key, j) => [key, cells[j] || '']))
@@ -67,6 +69,7 @@ function serialize(fn) {
 }
 
 export function addGuest(guest) {
+  if (appsScript.isConfigured()) return appsScript.addGuest(guest);
   return serialize(async () => {
     const {values = []} = await sheets('J2:J');
     if (values.some(([id]) => id === guest.submissionId)) return;
@@ -97,6 +100,7 @@ export function addGuest(guest) {
 }
 
 export function updateGuest(id, estado, cubierto) {
+  if (appsScript.isConfigured()) return appsScript.updateGuest(id, estado, cubierto);
   return serialize(async () => {
     const guest = (await listGuests()).find(row => row.submissionId === id);
     if (!guest) return false;

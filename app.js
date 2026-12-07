@@ -88,19 +88,29 @@ form.addEventListener('submit', async event => {
   submit.disabled = true;
   result.textContent = 'Enviando tu respuesta…';
   try {
+    if (location.protocol === 'file:') {
+      throw new Error('backend');
+    }
     const reply = await fetch('/api/rsvp', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({...response, submissionId: attempt.submissionId, fechaCliente: attempt.fechaCliente}),
       signal: AbortSignal.timeout(20000)
     });
+    if (reply.status === 404 || reply.status === 405 ||
+        !(reply.headers.get('content-type') || '').includes('application/json')) {
+      throw new Error('backend');
+    }
     const data = await reply.json();
-    if (!reply.ok || data.ok !== true) throw new Error('Unconfirmed');
+    if (!reply.ok || data.ok !== true) throw new Error('service');
     for (const element of fields) element.disabled = true;
     result.textContent = attending ? '¡Gracias! Hemos recibido tu confirmación. Nos vemos en mayo.' : 'Gracias por avisarnos. Hemos recibido tu respuesta.';
-  } catch {
+  } catch (error) {
     submit.disabled = false;
-    result.textContent = 'No hemos podido confirmar la recepción. Conservamos tus datos en este formulario para que puedas volver a enviarlo.';
+    const message = error.message === 'backend'
+      ? 'El servicio de confirmaciones no está disponible en esta dirección. Contacta con los novios para confirmar tu asistencia.'
+      : 'No hemos podido guardar tu respuesta en este momento. Contacta con los novios si el problema continúa.';
+    result.textContent = message + ' Tus datos siguen en el formulario.';
   }
 });
 const heroImage = new Image();
