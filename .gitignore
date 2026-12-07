@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+credentials*.json
+node_modules/
+
