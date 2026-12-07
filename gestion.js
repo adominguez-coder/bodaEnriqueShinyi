@@ -1,117 +1,358 @@
 'use strict';
+
 const byId = id => document.getElementById(id);
-const schedules = {A:'2:30 y 6:00', B:'1:30, 3:30 y 6:00', C:'3:00 y 6:00'};
-const node = (tag, text) => {
+const schedules = {A:'02:30 y 06:00', B:'01:30, 03:30 y 06:00', C:'03:00 y 06:00'};
+const priceKey = 'boda-enrique-shinyi-precios-v1';
+const normalize = value => String(value || '').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const element = (tag, text, className) => {
   const item = document.createElement(tag);
-  item.textContent = text || '';
+  if (text !== undefined) item.textContent = text;
+  if (className) item.className = className;
   return item;
 };
+const yes = value => ['si','yes','true'].includes(normalize(value));
+const no = value => ['no','false'].includes(normalize(value));
+const hasNeeds = guest => guest.alergias && !['ninguna','no','no, ninguna','sin alergias','ninguno'].includes(normalize(guest.alergias));
+const fullName = guest => [guest.nombre,guest.apellidos].filter(Boolean).join(' ') || 'Sin nombre';
+const attending = guest => yes(guest.asistencia);
+const usingBus = guest => attending(guest) && yes(guest.autobus);
+const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(value);
 let guests = [];
+let page = 1;
+let prices = {adulto:null,adolescente:null,nino:null};
+
 function message(text) {
   const status = byId('status');
   const localPage = 'http://localhost:3000/gestion.html';
   status.textContent = text.replace(' y abre ' + localPage, '');
   if (text.includes(localPage)) {
-    const link = node('a', 'Abrir gestión');
+    const link = element('a','Abrir gestión');
     link.href = 'http://127.0.0.1:3000/gestion.html';
-    status.append(' ', link);
+    status.append(' ',link);
   }
   status.hidden = !text;
 }
+
 function signedIn(active) {
   byId('login').hidden = active;
   byId('panel').hidden = !active;
-  byId('logout').hidden = !active;
   if (!active) {
     guests = [];
-    byId('guests').replaceChildren();
-    byId('metrics').replaceChildren();
-    byId('votes').replaceChildren();
     byId('password').value = '';
+    for (const id of ['metrics','attendance-summary','bus-summary','latest','transport','catering','guests','finance-guests']) byId(id).replaceChildren();
   }
 }
+
 async function request(path, payload) {
   if (location.protocol === 'file:') {
     throw new Error('Para acceder, inicia el servidor del proyecto y abre http://localhost:3000/gestion.html.');
   }
-  const options = payload === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)};
+  const options = payload === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
   let response;
   try {
-    response = await fetch('/api/' + path, {...options, cache:'no-store'});
+    response = await fetch('/api/' + path,{...options,cache:'no-store'});
   } catch {
     throw new Error('No se puede conectar con el servidor de la boda. Comprueba que esté iniciado.');
   }
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
+  if (!(response.headers.get('content-type') || '').includes('application/json')) {
     throw new Error('Esta página necesita el servidor de la boda. Inícialo y abre http://localhost:3000/gestion.html.');
   }
   let data;
   try { data = await response.json(); }
   catch { throw new Error('El servidor ha enviado una respuesta inesperada. Vuelve a intentarlo.'); }
   if (response.status === 401 && path !== 'login') signedIn(false);
-  if (!response.ok) throw Object.assign(new Error(data.error || 'No se ha podido completar la operación.'), {status:response.status});
+  if (!response.ok) throw Object.assign(new Error(data.error || 'No se ha podido completar la operación.'),{status:response.status});
   return data;
 }
+
+function openTab(name) {
+  for (const button of document.querySelectorAll('[data-tab]')) {
+    if (button.dataset.tab === name) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  for (const section of document.querySelectorAll('[data-panel]')) section.hidden = section.dataset.panel !== name;
+}
+
+function setFilters(attendance = '',bus = '',detail = '',cover = '') {
+  byId('search').value = '';
+  byId('attendance-filter').value = attendance;
+  byId('bus-filter').value = bus;
+  byId('detail-filter').value = detail;
+  byId('cover-filter').value = cover;
+  byId('vote-filter').value = '';
+  byId('stop-filter').value = '';
+  page = 1;
+  openTab('listado');
+  renderGuests();
+}
+
+function line(label, value) {
+  const row = element('div',undefined,'metric-line');
+  row.append(element('span',label),element('strong',String(value)));
+  return row;
+}
+
+function personLine(guest, detail) {
+  const row = element('div',undefined,'person-line');
+  row.append(element('span',fullName(guest)),element('small',detail || ''));
+  return row;
+}
+
+function noData(container, text) {
+  if (!container.childElementCount) container.append(element('p',text,'empty'));
+}
+
+function category(guest) {
+  const value = normalize(guest.cubierto);
+  if (value === 'adulto') return 'adulto';
+  if (value === 'adolescente') return 'adolescente';
+  if (value === 'cubierto nino' || value === 'nino') return 'nino';
+  return 'sin asignar';
+}
+
+function renderSummary() {
+  const confirmed = guests.filter(attending);
+  const items = [
+    ['Respuestas',guests.length,'','',''],
+    ['Confirmados',confirmed.length,'yes','',''],
+    ['No asistirán',guests.filter(g => no(g.asistencia)).length,'no','',''],
+    ['Usarán autobús',guests.filter(usingBus).length,'yes','yes',''],
+    ['Sin autobús',confirmed.filter(g => no(g.autobus)).length,'yes','no',''],
+    ['Necesidades alimentarias',confirmed.filter(hasNeeds).length,'yes','','allergies'],
+    ['Canciones',guests.filter(g => String(g.cancion || '').trim()).length,'','','songs'],
+    ['Mensajes',guests.filter(g => String(g.comentarios || '').trim()).length,'','','comments']
+  ];
+  const cards = items.map(([label,count,attendance,bus,detail]) => {
+    const button = element('button',undefined,'metric');
+    button.type = 'button';
+    button.append(element('strong',String(count)),element('span',label));
+    button.addEventListener('click',() => setFilters(attendance,bus,detail));
+    return button;
+  });
+  byId('metrics').replaceChildren(...cards);
+  byId('attendance-summary').replaceChildren(
+    line('Asisten',confirmed.length),
+    line('No asisten',guests.filter(g => no(g.asistencia)).length),
+    line('Sin confirmar',guests.filter(g => !yes(g.asistencia) && !no(g.asistencia)).length)
+  );
+  byId('bus-summary').replaceChildren(
+    line('Usarán autobús',guests.filter(usingBus).length),
+    line('No usarán autobús',confirmed.filter(g => no(g.autobus)).length),
+    line('Sin indicar',confirmed.filter(g => !yes(g.autobus) && !no(g.autobus)).length)
+  );
+  const latest = byId('latest');
+  latest.replaceChildren(...guests.slice(-10).reverse().map(g => personLine(g,g.asistencia || 'Sin confirmar')));
+  noData(latest,'Todavía no hay respuestas.');
+}
+
+function renderTransport() {
+  const busGuests = guests.filter(usingBus);
+  const container = byId('transport');
+  container.replaceChildren();
+  for (const [vote,title] of [['A','Opción A · '+schedules.A],['B','Opción B · '+schedules.B],['C','Opción C · '+schedules.C],['','Sin voto']]) {
+    const group = busGuests.filter(g => vote ? g.voto === vote : !['A','B','C'].includes(g.voto));
+    const card = element('article',undefined,'card');
+    card.append(element('p','Autobús','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
+    for (const guest of group) card.append(personLine(guest,guest.parada || ''));
+    if (!group.length) card.append(element('p','No hay invitados en esta opción.','empty'));
+    container.append(card);
+  }
+}
+
+function renderCatering() {
+  const confirmed = guests.filter(attending);
+  const counts = [
+    ['Adultos',confirmed.filter(g => category(g) === 'adulto').length],
+    ['Adolescentes',confirmed.filter(g => category(g) === 'adolescente').length],
+    ['Niños',confirmed.filter(g => category(g) === 'nino').length],
+    ['Necesidades especiales',confirmed.filter(hasNeeds).length]
+  ];
+  byId('catering-counts').replaceChildren(...counts.map(([label,count],index) => {
+    const item = element('button',undefined,'mini-metric');
+    item.type = 'button';
+    item.append(element('strong',String(count)),element('span',label));
+    item.addEventListener('click',() => {
+      const categories = ['adulto','adolescente','nino',''];
+      setFilters('yes','',index === 3 ? 'allergies' : '',categories[index]);
+    });
+    return item;
+  }));
+  const breakdown = new Map();
+  for (const guest of confirmed.filter(hasNeeds)) {
+    for (const part of String(guest.alergias).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean)) {
+      breakdown.set(part,(breakdown.get(part) || 0)+1);
+    }
+  }
+  const container = byId('catering');
+  container.replaceChildren();
+  if (breakdown.size) {
+    container.append(element('h3','Desglose'));
+    for (const [label,count] of breakdown) container.append(line(label,count));
+    container.append(element('h3','Personas y necesidades'));
+    for (const guest of confirmed.filter(hasNeeds)) container.append(personLine(guest,guest.alergias));
+  } else container.append(element('p','No hay necesidades alimentarias registradas.','empty'));
+}
+
+function renderFinance() {
+  const confirmed = guests.filter(attending);
+  const counts = {adulto:0,adolescente:0,nino:0,'sin asignar':0};
+  for (const guest of confirmed) counts[category(guest)]++;
+  const summary = byId('finance-summary');
+  summary.replaceChildren(
+    line('Adultos',counts.adulto),
+    line('Adolescentes',counts.adolescente),
+    line('Niños',counts.nino),
+    line('Sin asignar',counts['sin asignar'])
+  );
+  const missing = ['adulto','adolescente','nino'].filter(key => counts[key] && prices[key] === null);
+  const total = ['adulto','adolescente','nino'].reduce((sum,key) => sum + counts[key] * (prices[key] || 0),0);
+  summary.append(line('Coste estimado',missing.length || counts['sin asignar'] ? 'Incompleto' : money(total)));
+  if (missing.length || counts['sin asignar']) summary.append(element('p','Completa los precios y asigna los cubiertos para calcular el total.','empty'));
+  const list = byId('finance-guests');
+  list.replaceChildren();
+  for (const [key,label] of [['adulto','Adultos'],['adolescente','Adolescentes'],['nino','Niños'],['sin asignar','Sin asignar']]) {
+    const group = confirmed.filter(guest => category(guest) === key);
+    if (!group.length) continue;
+    const heading = element('h3',label+' · '+group.length);
+    list.append(heading,...group.map(guest => personLine(guest,guest.alergias || '')));
+  }
+  noData(list,'Todavía no hay asistentes confirmados.');
+}
+
+function matches(guest) {
+  const search = normalize(byId('search').value);
+  if (search && !normalize(fullName(guest)).includes(search)) return false;
+  const attendance = byId('attendance-filter').value;
+  if (attendance === 'yes' && !yes(guest.asistencia)) return false;
+  if (attendance === 'no' && !no(guest.asistencia)) return false;
+  if (attendance === 'other' && (yes(guest.asistencia) || no(guest.asistencia))) return false;
+  const bus = byId('bus-filter').value;
+  if (bus && !attending(guest)) return false;
+  if (bus === 'yes' && !yes(guest.autobus)) return false;
+  if (bus === 'no' && !no(guest.autobus)) return false;
+  if (bus === 'other' && (yes(guest.autobus) || no(guest.autobus))) return false;
+  const vote = byId('vote-filter').value;
+  if (vote && !usingBus(guest)) return false;
+  if (vote === 'none' && ['A','B','C'].includes(guest.voto)) return false;
+  if (vote && vote !== 'none' && guest.voto !== vote) return false;
+  const stop = normalize(byId('stop-filter').value);
+  if (stop && !normalize(guest.parada).includes(stop)) return false;
+  const cover = byId('cover-filter').value;
+  if (cover && category(guest) !== cover) return false;
+  const detail = byId('detail-filter').value;
+  if (detail === 'allergies' && !hasNeeds(guest)) return false;
+  if (detail === 'songs' && !String(guest.cancion || '').trim()) return false;
+  if (detail === 'comments' && !String(guest.comentarios || '').trim()) return false;
+  return true;
+}
+
 function choice(form, label, options, value) {
-  const wrapper = node('label',label);
-  const select = node('select');
+  const wrapper = element('label',label);
+  const select = element('select');
   for (const option of new Set([value,...options])) select.add(new Option(option || 'Sin asignar',option));
   select.value = value;
   wrapper.append(select);
   form.append(wrapper);
   return select;
 }
-const normalize = str => String(str || '').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function render() {
-  const yes = field => guests.filter(g => normalize(g[field]) === 'si').length;
-  const allergies = guests.filter(g => g.alergias && normalize(g.alergias) !== 'ninguna').length;
-  byId('metrics').replaceChildren(...[
-    guests.length+' respuestas', yes('asistencia')+' asistentes', yes('autobus')+' en autobús',
-    allergies+' con necesidades alimentarias'
-  ].map(text => node('span',text)));
-  byId('votes').replaceChildren(...Object.entries(schedules).map(([k,v]) => node('li','Opción '+k+' · '+v+' · '+guests.filter(g => g.voto === k).length+' votos')));
-  const filter = normalize(byId('search').value.trim());
-  const result = guests.filter(g => normalize(g.nombre+' '+g.apellidos).includes(filter));
-  const items = result.map(g => {
-    const card = node('details');
-    card.append(node('summary',g.nombre+' '+g.apellidos+' · '+(g.asistencia || 'Sin confirmar')));
-    const info = node('dl');
-    for (const [label, value] of Object.entries({'Asistencia':g.asistencia,'Alergias':g.alergias,'Autobús':g.autobus,'Parada':g.parada,'Preferencia de vuelta':schedules[g.voto],'Canción':g.cancion,'Comentarios':g.comentarios,'Estado':g.estado,'Cubierto':g.cubierto,'Fecha de respuesta':g.fechaCliente})) {
-      if (value) info.append(node('dt',label),node('dd',value));
-    }
-    card.append(info);
-    if (!g.submissionId) return card;
-    const form = node('form');
-    form.className = 'edit';
-    const state = choice(form,'Estado',['Pendiente','Revisado'],g.estado || 'Pendiente');
-    const cover = choice(form,'Tipo de cubierto',['','Adulto','Adolescente','Cubierto niño'],g.cubierto);
-    const save = node('button','Guardar');
+
+function guestCard(guest, compact = false) {
+  const card = element('details',undefined,'guest-card');
+  card.append(element('summary',compact ? 'Ver / editar' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar')));
+  const content = element('div',undefined,'guest-content');
+  const info = element('dl');
+  for (const [label,value] of Object.entries({
+    'Asistencia':guest.asistencia, 'Alergias o necesidades':guest.alergias, 'Autobús':guest.autobus,
+    'Parada':guest.parada, 'Preferencia de vuelta':schedules[guest.voto] || guest.voto,
+    'Canción':guest.cancion, 'Comentarios':guest.comentarios, 'Estado':guest.estado,
+    'Cubierto':guest.cubierto, 'Fecha de respuesta':guest.fechaCliente
+  })) {
+    if (value) info.append(element('dt',label),element('dd',value));
+  }
+  content.append(info);
+  if (guest.submissionId) {
+    const form = element('form',undefined,'edit');
+    const state = choice(form,'Estado',['Pendiente','Revisado'],guest.estado || 'Pendiente');
+    const cover = choice(form,'Tipo de cubierto',['','Adulto','Adolescente','Cubierto niño'],guest.cubierto || '');
+    const save = element('button','Guardar','secondary');
+    save.type = 'submit';
     form.append(save);
-    form.addEventListener('submit',async e => {
-      e.preventDefault();
+    form.addEventListener('submit',async event => {
+      event.preventDefault();
       save.disabled = true;
       try {
-        await request('guest',{submissionId:g.submissionId,estado:state.value,cubierto:cover.value});
+        await request('guest',{submissionId:guest.submissionId,estado:state.value,cubierto:cover.value});
         await refresh();
-        message('Cambios guardados para '+g.nombre+' '+g.apellidos+'.');
-      } catch(err) { message(err.message); }
+        message('Cambios guardados para '+fullName(guest)+'.');
+      } catch(error) { message(error.message); }
       finally { save.disabled = false; }
     });
-    card.append(form);
-    return card;
-  });
-  byId('guests').replaceChildren(...(items.length ? items : [node('p',filter?'Ninguna respuesta coincide con la búsqueda.':'Todavía no hay respuestas.')]));
+    content.append(form);
+  } else {
+    content.append(element('p','Esta respuesta no tiene identificador y se puede consultar, pero no editar desde el panel.','empty'));
+  }
+  card.append(content);
+  return card;
 }
+
+function renderGuests() {
+  const filtered = guests.filter(matches);
+  const limit = byId('page-size').value === 'all' ? Math.max(filtered.length,1) : Number(byId('page-size').value);
+  const pages = Math.max(1,Math.ceil(filtered.length / limit));
+  page = Math.min(page,pages);
+  byId('list-count').textContent = filtered.length+' respuestas encontradas';
+  const container = byId('guests');
+  const current = filtered.slice((page-1)*limit,page*limit);
+  container.replaceChildren();
+  if (current.length) {
+    const tableWrap = element('div',undefined,'table-wrap');
+    const table = element('table',undefined,'guest-table');
+    const head = element('thead');
+    const headings = element('tr');
+    for (const label of ['Invitado','Asistencia','Autobús','Alimentación','Cubierto','Detalle']) headings.append(element('th',label));
+    head.append(headings);
+    const body = element('tbody');
+    for (const guest of current) {
+      const row = element('tr');
+      for (const value of [fullName(guest),guest.asistencia || 'Sin confirmar',guest.autobus || 'Sin indicar',guest.alergias || '—',guest.cubierto || 'Sin asignar']) row.append(element('td',value));
+      const detail = element('td');
+      detail.append(guestCard(guest,true));
+      row.append(detail);
+      body.append(row);
+    }
+    table.append(head,body);
+    tableWrap.append(table);
+    const cards = element('div',undefined,'guest-cards-mobile');
+    cards.append(...current.map(guest => guestCard(guest)));
+    container.append(tableWrap,cards);
+  } else {
+    noData(container,guests.length ? 'Ninguna respuesta coincide con los filtros.' : 'Todavía no hay respuestas.');
+  }
+  byId('page-label').textContent = 'Página '+page+' de '+pages;
+  byId('previous').disabled = page <= 1;
+  byId('next').disabled = page >= pages;
+}
+
+function render() {
+  renderSummary();
+  renderTransport();
+  renderCatering();
+  renderFinance();
+  renderGuests();
+}
+
 async function refresh() {
   const data = await request('guests');
   if (!Array.isArray(data.guests)) throw new Error('No se han podido leer las respuestas de la hoja.');
   guests = data.guests;
   signedIn(true);
   render();
+  byId('updated').textContent = new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
   message('');
 }
-byId('login').addEventListener('submit',async e => {
-  e.preventDefault();
+
+byId('login').addEventListener('submit',async event => {
+  event.preventDefault();
   const button = byId('login').querySelector('button');
   button.disabled = true;
   message('Comprobando acceso...');
@@ -119,35 +360,99 @@ byId('login').addEventListener('submit',async e => {
     await request('login',{password:byId('password').value});
     byId('password').value = '';
     signedIn(true);
-    byId('guests').replaceChildren(node('p','Las respuestas aún no se han cargado.'));
     message('Acceso correcto. Cargando respuestas...');
     try { await refresh(); }
-    catch (err) {
-      if (err.status === 401) throw err;
-      message('Has accedido, pero no se han podido cargar las respuestas. Comprueba la conexión del servidor con Google Sheets y pulsa «Actualizar respuestas».');
+    catch(error) {
+      if (error.status === 401) throw error;
+      message('Has accedido, pero no se han podido cargar las respuestas. Comprueba la conexión del servidor con Google Sheets y pulsa «Actualizar datos».');
     }
-  } catch(err) { message(err.message); }
+  } catch(error) { message(error.message); }
   finally { button.disabled = false; }
 });
+
 byId('logout').addEventListener('click',async () => {
   try {
     await request('logout',{});
     signedIn(false);
     message('Sesión cerrada.');
-  } catch(err) { message(err.message); }
+  } catch(error) { message(error.message); }
 });
+
 byId('refresh').addEventListener('click',async () => {
   const button = byId('refresh');
   button.disabled = true;
   message('Actualizando respuestas...');
   try { await refresh(); }
-  catch(err) { message(err.message); }
+  catch(error) { message(error.message); }
   finally { button.disabled = false; }
 });
-byId('search').addEventListener('input',render);
+
+for (const button of document.querySelectorAll('[data-tab]')) {
+  button.addEventListener('click',() => openTab(button.dataset.tab));
+}
+for (const id of ['search','attendance-filter','bus-filter','detail-filter','vote-filter','stop-filter','cover-filter','page-size']) {
+  byId(id).addEventListener('input',() => { page = 1; renderGuests(); });
+}
+byId('previous').addEventListener('click',() => { page--; renderGuests(); });
+byId('next').addEventListener('click',() => { page++; renderGuests(); });
+
+try {
+  const stored = JSON.parse(localStorage.getItem(priceKey) || '{}');
+  for (const key of Object.keys(prices)) {
+    const value = stored[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000) prices[key] = value;
+    byId('prices').elements[key].value = prices[key] === null ? '' : prices[key];
+  }
+} catch {}
+
+byId('prices').addEventListener('submit',event => {
+  event.preventDefault();
+  const next = {};
+  for (const key of Object.keys(prices)) {
+    const value = byId('prices').elements[key].value;
+    next[key] = value === '' ? null : Number(value);
+  }
+  try {
+    localStorage.setItem(priceKey,JSON.stringify(next));
+    prices = next;
+    renderFinance();
+    message('Precios guardados en este navegador.');
+  } catch {
+    message('No se han podido guardar los precios en este navegador.');
+  }
+});
+
+byId('copy-catering').addEventListener('click',async () => {
+  const people = guests.filter(attending).filter(hasNeeds);
+  if (!people.length) { message('No hay necesidades alimentarias para copiar.'); return; }
+  const text = people.map(g => fullName(g)+' · '+g.alergias).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    message('Listado de catering copiado.');
+  } catch { message('No se ha podido copiar el listado. Comprueba los permisos del navegador.'); }
+});
+
+byId('export').addEventListener('click',() => {
+  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Estado','estado'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
+  const csvValue = value => {
+    let text = String(value || '');
+    if (/^\s*[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"'+text.replace(/"/g,'""')+'"';
+  };
+  const rows = [fields.map(([label]) => csvValue(label)).join(';')];
+  for (const guest of guests.filter(matches)) rows.push(fields.map(([,key]) => csvValue(guest[key])).join(';'));
+  const url = URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'invitados-enrique-shinyi.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+
 if (location.protocol === 'file:') {
   message('Para acceder, inicia el servidor del proyecto y abre http://localhost:3000/gestion.html.');
 } else {
-  refresh().catch(err => { if(err.status !== 401) message(err.message); });
+  refresh().catch(error => { if (error.status !== 401) message(error.message); });
 }
+
 

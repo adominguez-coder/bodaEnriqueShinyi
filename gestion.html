@@ -11,30 +11,87 @@
 <body>
   <header class="topbar">
     <a class="brand" href="./">Enrique <span>&amp;</span> Shinyi</a>
-    <button class="text-button" type="button" id="logout" hidden>Cerrar sesión</button>
+    <a class="back-link" href="./">Volver a la invitación ↗</a>
   </header>
   <main>
-    <div class="page-heading">
-      <div><p class="eyebrow">8 de mayo de 2027</p><h1>Vuestros invitados</h1><p class="intro">Un lugar para organizar las respuestas de vuestro gran día.</p></div>
-      <a class="back-link" href="./">Volver a la invitación <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="notice" id="status" role="status" aria-live="polite" hidden></div>
+    <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
     <form id="login" class="login-card">
       <p class="eyebrow">Acceso privado</p>
-      <h2>Bienvenidos</h2>
+      <h1>Bienvenidos</h1>
       <p>Introduce la contraseña para consultar las confirmaciones.</p>
       <label for="password">Contraseña</label>
       <input id="password" type="password" autocomplete="current-password" maxlength="256" required>
       <button class="primary" type="submit">Entrar a gestión <span aria-hidden="true">→</span></button>
       <p class="login-foot">Enrique &amp; Shinyi · 2027</p>
     </form>
-    <section id="panel" hidden aria-label="Gestión de respuestas">
-      <div class="section-heading"><div><p class="eyebrow">En un vistazo</p><h2>Resumen de invitados</h2></div><button type="button" id="refresh" class="secondary">Actualizar respuestas</button></div>
-      <div id="metrics" class="metrics"></div>
-      <section class="votes-section"><p class="eyebrow">Transporte</p><h2>Preferencias de vuelta</h2><p>Votos recibidos para cada propuesta de horario.</p><ul id="votes" class="votes"></ul></section>
-      <section class="responses"><div class="section-heading"><div><p class="eyebrow">Confirmaciones</p><h2>Respuestas</h2></div><label class="search-label" for="search">Buscar invitado<input id="search" type="search" placeholder="Nombre o apellido"></label></div><div id="guests"></div></section>
+    <section id="panel" hidden aria-label="Panel de gestión">
+      <div class="dashboard-header">
+        <div><p class="eyebrow">Gestión privada · 8 de mayo de 2027</p><h1>Panel de gestión</h1></div>
+        <div class="dashboard-actions">
+          <span class="updated">Última actualización <time id="updated">Sin actualizar</time></span>
+          <button type="button" id="refresh" class="secondary">Actualizar datos</button>
+          <button type="button" id="logout" class="quiet">Cerrar sesión</button>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Secciones del panel">
+        <button type="button" data-tab="resumen" aria-current="page">Resumen</button>
+        <button type="button" data-tab="transporte">Transporte</button>
+        <button type="button" data-tab="catering">Catering</button>
+        <button type="button" data-tab="economia">Economía</button>
+        <button type="button" data-tab="listado">Listado completo</button>
+      </nav>
+      <section data-panel="resumen">
+        <div id="metrics" class="metrics" aria-label="Indicadores de respuestas"></div>
+        <div class="summary-grid">
+          <article class="card"><p class="eyebrow">Asistencia</p><h2>Estado de invitaciones</h2><div id="attendance-summary"></div></article>
+          <article class="card"><p class="eyebrow">Autobús</p><h2>Transporte</h2><div id="bus-summary"></div></article>
+          <article class="card wide"><p class="eyebrow">Confirmaciones</p><h2>Últimas 10 respuestas</h2><div id="latest"></div></article>
+        </div>
+      </section>
+      <section data-panel="transporte" hidden>
+        <div class="section-title"><div><p class="eyebrow">Autobús</p><h2>Preferencias de vuelta</h2><p>Los horarios son propuestas sometidas a votación.</p></div></div>
+        <div id="transport" class="transport-grid"></div>
+      </section>
+      <section data-panel="catering" hidden>
+        <article class="card"><div class="section-title"><div><p class="eyebrow">Menú</p><h2>Alergias y necesidades alimentarias</h2></div><button id="copy-catering" type="button" class="secondary">Copiar listado catering</button></div>
+          <div id="catering-counts" class="mini-metrics"></div><div id="catering"></div>
+        </article>
+      </section>
+      <section data-panel="economia" hidden>
+        <div class="finance-grid">
+          <article class="card"><p class="eyebrow">Catering</p><h2>Precio por cubierto</h2><p>Los precios se guardan en este navegador.</p>
+            <form id="prices" class="price-form">
+              <label>Adulto (€)<input name="adulto" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></label>
+              <label>Adolescente (€)<input name="adolescente" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></label>
+              <label>Niño (€)<input name="nino" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></label>
+              <button type="submit" class="secondary">Guardar precios</button>
+            </form>
+          </article>
+          <article class="card"><p class="eyebrow">Resumen económico</p><h2>Estimación de catering</h2><div id="finance-summary"></div></article>
+          <article class="card wide"><p class="eyebrow">Clasificación interna</p><h2>Cubiertos por invitado</h2><p>La clasificación se modifica en el listado completo.</p><div id="finance-guests"></div></article>
+        </div>
+      </section>
+      <section data-panel="listado" hidden>
+        <article class="card">
+          <div class="section-title"><div><p class="eyebrow">Confirmaciones</p><h2>Listado completo</h2></div><button id="export" class="secondary" type="button">Descargar CSV</button></div>
+          <div class="filters">
+            <label>Buscar invitado<input id="search" type="search" placeholder="Nombre o apellido"></label>
+            <label>Asistencia<select id="attendance-filter"><option value="">Todas</option><option value="yes">Asisten</option><option value="no">No asisten</option><option value="other">Sin confirmar</option></select></label>
+            <label>Autobús<select id="bus-filter"><option value="">Todos</option><option value="yes">Usan autobús</option><option value="no">No usan autobús</option><option value="other">Sin indicar</option></select></label>
+            <label>Otros filtros<select id="detail-filter"><option value="">Todos</option><option value="allergies">Necesidades alimentarias</option><option value="songs">Con canción</option><option value="comments">Con mensaje</option></select></label>
+            <label>Preferencia de vuelta<select id="vote-filter"><option value="">Todas</option><option value="A">Opción A</option><option value="B">Opción B</option><option value="C">Opción C</option><option value="none">Sin voto</option></select></label>
+            <label>Parada<input id="stop-filter" type="search" placeholder="Buscar parada"></label>
+            <label>Tipo de cubierto<select id="cover-filter"><option value="">Todos</option><option value="adulto">Adulto</option><option value="adolescente">Adolescente</option><option value="nino">Niño</option><option value="sin asignar">Sin asignar</option></select></label>
+            <label>Por página<select id="page-size"><option>25</option><option>50</option><option>100</option><option value="all">Todos</option></select></label>
+          </div>
+          <p id="list-count" class="subtle" aria-live="polite"></p>
+          <div id="guests"></div>
+          <div class="pagination"><button id="previous" type="button" class="quiet">← Anterior</button><span id="page-label"></span><button id="next" type="button" class="quiet">Siguiente →</button></div>
+        </article>
+      </section>
     </section>
   </main>
   <footer>Enrique &amp; Shinyi <span>·</span> 08.05.2027</footer>
 </body>
 </html>
+
