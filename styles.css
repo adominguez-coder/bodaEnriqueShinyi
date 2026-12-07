@@ -28,6 +28,10 @@ nav a { text-decoration:none; }
 nav a:hover { text-decoration:underline; }
 .pill { border:1px solid #a7afa0; border-radius:30px; padding:7px 17px; }
 .hero { position:relative; isolation:isolate; overflow:hidden; padding:clamp(85px,8vw,130px) 25px; text-align:center; background:#f6f1e4; }
+.hero-content { width:min(1130px,100%); margin:auto; }
+.hero-content.has-hero-art { display:grid; grid-template-columns:1fr minmax(240px, .7fr); align-items:center; gap:clamp(28px,6vw,90px); }
+.hero-art { display:none; width:min(100%,360px); justify-self:center; aspect-ratio:688/1529; background:var(--spray) center/contain no-repeat; }
+.has-hero-art .hero-art { display:block; background-image:url("assets/bormujos.jpg"); }
 .wash { z-index:-2; position:absolute; inset:0; background:radial-gradient(ellipse at 20% 5%,#e0e5d6 2%,transparent 42%),radial-gradient(ellipse at 88% 95%,#efd2c4,transparent 46%),radial-gradient(ellipse at 15% 92%,#dddcc5,transparent 35%),#fbf6e9; }
 .hero::before { content:''; position:absolute; inset:16px; border:1px solid #b9b9a17a; pointer-events:none; z-index:-1; }
 .hero::after { content:''; position:absolute; inset:0; opacity:.12; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23787870' filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E"); }
@@ -61,7 +65,7 @@ h3 { margin:0 0 10px; font-size:clamp(31px,3.8vw,48px); letter-spacing:-.04em; }
 .schedule { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(20px,4vw,60px); }
 .schedule article { background:#f7f2e7; border:1px solid #d9d4c7; padding:10px; }
 .plate { background-color:#e1e4d7; background-repeat:no-repeat; background-position:center; background-size:contain; }
-.schedule .plate { aspect-ratio:1.75; }
+.schedule .plate { aspect-ratio:1.9; }
 .ceremony { background-image:url('assets/ceremonia.jpg'), var(--spray),linear-gradient(135deg,#e1e5d7,#f3e4d5); }
 .reception { background-image:url('assets/celebracion.jpg'), var(--spray),linear-gradient(42deg,#edd1ba,#e4e6d8); }
 .venue-copy { padding:clamp(15px,2vw,28px); }
@@ -70,7 +74,7 @@ h3 { margin:0 0 10px; font-size:clamp(31px,3.8vw,48px); letter-spacing:-.04em; }
 .story { background:#e2e8e4; }
 .story-grid,.transport,.rsvp-grid { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(28px,6vw,96px); }
 .story-grid { padding-block:clamp(50px,6vw,85px); }
-.mountain,.bus { aspect-ratio:1.18; }
+.mountain,.bus { aspect-ratio:3/4; width:min(100%,450px); justify-self:center; }
 .mountain { background-image:url('assets/teide.jpg'),var(--spray),linear-gradient(28deg,#b7c8bf,#e7e5d8); }
 .story-copy p:not(.eyebrow) { font:500 clamp(22px,2.15vw,32px)/1.4 var(--serif); margin:15px 0; }
 .bus { background-image:url('assets/transporte.jpg'),var(--spray),linear-gradient(155deg,#d4e0d4,#e8d8c6); }
@@ -106,7 +110,9 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
   .timeline { gap:15px; }
   .timeline li { display:grid; grid-template-columns:1fr; text-align:center; gap:1px; }
   .schedule,.story-grid,.transport,.rsvp-grid { grid-template-columns:1fr; }
-  .mountain,.bus { aspect-ratio:1.6; }
+  .hero-content.has-hero-art { grid-template-columns:1fr; gap:26px; }
+  .hero-art { width:min(75%,280px); }
+  .mountain,.bus { width:min(100%,400px); }
   .transport-copy { order:1; }
   form { padding:20px; }
 }

@@ -103,3 +103,8 @@ form.addEventListener('submit', async event => {
     result.textContent = 'No hemos podido confirmar la recepción. Conservamos tus datos en este formulario para que puedas volver a enviarlo.';
   }
 });
+const heroImage = new Image();
+heroImage.addEventListener('load', () => {
+  document.querySelector('.hero-content').classList.add('has-hero-art');
+});
+heroImage.src = 'assets/bormujos.jpg';
