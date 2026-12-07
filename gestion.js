@@ -297,7 +297,7 @@ function choice(form, label, options, value) {
 
 function guestCard(guest, compact = false) {
   const card = element('details',undefined,compact ? 'guest-card compact' : 'guest-card');
-  card.append(element('summary',compact ? 'Ver / editar' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar')));
+  card.append(element('summary',compact ? 'Ver' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar')));
   const content = element('div',undefined,'guest-content');
   const info = element('dl');
   for (const [label,value] of Object.entries({
