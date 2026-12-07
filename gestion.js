@@ -9,7 +9,13 @@ const node = (tag, text) => {
 let guests = [];
 function message(text) {
   const status = byId('status');
-  status.textContent = text;
+  const localPage = 'http://localhost:3000/gestion.html';
+  status.textContent = text.replace(' y abre ' + localPage, '');
+  if (text.includes(localPage)) {
+    const link = node('a', 'Abrir gestión');
+    link.href = 'http://127.0.0.1:3000/gestion.html';
+    status.append(' ', link);
+  }
   status.hidden = !text;
 }
 function signedIn(active) {
