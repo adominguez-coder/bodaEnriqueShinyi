@@ -38,6 +38,9 @@ function signedIn(active) {
   byId('panel').hidden = !active;
   if (!active) {
     guests = [];
+    if (byId('guest-dialog').open) byId('guest-dialog').close();
+    byId('guest-dialog-title').textContent = '';
+    byId('guest-dialog-details').replaceChildren();
     byId('password').value = '';
     for (const id of ['metrics','attendance-summary','bus-summary','latest','transport','catering','guests','finance-guests']) byId(id).replaceChildren();
   }
@@ -98,6 +101,35 @@ function personLine(guest, detail) {
   return row;
 }
 
+function showGuestDetails(guest) {
+  const dialog = byId('guest-dialog');
+  byId('guest-dialog-title').textContent = fullName(guest);
+  const fields = [
+    ['Nombre', guest.nombre],
+    ['Apellidos', guest.apellidos],
+    ['Asistencia', guest.asistencia],
+    ['Alergias o necesidades alimentarias', guest.alergias],
+    ['Autobús', guest.autobus],
+    ['Parada preferida', guest.parada],
+    ['Preferencia de vuelta', guest.voto ? (schedules[guest.voto] ? 'Opción ' + guest.voto + ' · ' + schedules[guest.voto] : guest.voto) : ''],
+    ['Canción', guest.cancion],
+    ['Comentarios', guest.comentarios],
+    ['Fecha de respuesta', guest.fechaCliente]
+  ];
+  const details = byId('guest-dialog-details');
+  details.replaceChildren();
+  for (const [label, value] of fields) {
+    details.append(element('dt', label), element('dd', value || 'No indicado'));
+  }
+  dialog.showModal();
+  byId('guest-dialog-close').focus();
+}
+
+byId('guest-dialog-close').addEventListener('click', () => byId('guest-dialog').close());
+byId('guest-dialog').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+
 function noData(container, text) {
   if (!container.childElementCount) container.append(element('p',text,'empty'));
 }
@@ -141,7 +173,14 @@ function renderSummary() {
     line('Sin indicar',confirmed.filter(g => !yes(g.autobus) && !no(g.autobus)).length)
   );
   const latest = byId('latest');
-  latest.replaceChildren(...guests.slice(-10).reverse().map(g => personLine(g,g.asistencia || 'Sin confirmar')));
+  latest.replaceChildren(...guests.slice(-10).reverse().map(guest => {
+    const button = element('button', undefined, 'person-line latest-response');
+    button.type = 'button';
+    button.append(element('span', fullName(guest)), element('small', (guest.asistencia || 'Sin confirmar') + ' · Ver detalles ↗'));
+    button.setAttribute('aria-label', 'Ver respuesta de ' + fullName(guest));
+    button.addEventListener('click', () => showGuestDetails(guest));
+    return button;
+  }));
   noData(latest,'Todavía no hay respuestas.');
 }
 
@@ -351,12 +390,33 @@ async function refresh() {
   message('');
 }
 
+let resetPromise;
+function resetSession() {
+  if (!resetPromise) {
+    resetPromise = request('logout', {}).catch(error => {
+      if (error.status === 401) return;
+      resetPromise = null;
+      throw error;
+    });
+  }
+  return resetPromise;
+}
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    signedIn(false);
+    resetPromise = undefined;
+    resetSession().catch(error => message(error.message));
+  }
+});
+
 byId('login').addEventListener('submit',async event => {
   event.preventDefault();
   const button = byId('login').querySelector('button');
   button.disabled = true;
   message('Comprobando acceso...');
   try {
+    await resetSession();
     await request('login',{password:byId('password').value});
     byId('password').value = '';
     signedIn(true);
@@ -452,7 +512,7 @@ byId('export').addEventListener('click',() => {
 if (location.protocol === 'file:') {
   message('Para acceder, inicia el servidor del proyecto y abre http://localhost:3000/gestion.html.');
 } else {
-  refresh().catch(error => { if (error.status !== 401) message(error.message); });
+  resetSession().catch(error => message(error.message));
 }
 
 

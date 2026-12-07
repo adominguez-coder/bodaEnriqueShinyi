@@ -311,3 +311,40 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   .metric, .primary, .secondary, .quiet { transition: none; }
   .metric:hover { transform: none; }
 }
+/* Detalles de respuestas recientes */
+.latest-response {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.latest-response:hover, .latest-response:focus-visible {
+  background: #e9f1eb;
+  outline: 2px solid #426956;
+  outline-offset: -2px;
+}
+.guest-dialog {
+  width: min(94vw, 620px);
+  max-height: min(85vh, 760px);
+  overflow: auto;
+  border: 1px solid #ccd9cb;
+  border-radius: 20px;
+  padding: clamp(20px, 4vw, 32px);
+  color: #233d36;
+  background: #fffef9;
+  box-shadow: 0 24px 70px rgba(35, 61, 54, .23);
+}
+.guest-dialog::backdrop { background: rgba(25, 45, 37, .6); }
+.guest-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.guest-dialog-header h2 { margin: 0 0 20px; }
+.guest-dialog-details { margin: 0; display: grid; grid-template-columns: minmax(110px, 1fr) 2fr; gap: 12px 20px; }
+.guest-dialog-details dt { font-weight: 700; }
+.guest-dialog-details dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .guest-dialog-details { grid-template-columns: 1fr; gap: 4px; }
+  .guest-dialog-details dd { margin-bottom: 12px; }
+}
+.guest-dialog-header button { white-space: nowrap; flex-shrink: 0; }
