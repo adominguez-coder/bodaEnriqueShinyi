@@ -30,7 +30,7 @@ nav a:hover { text-decoration:underline; }
 .hero {
   position: relative;
   overflow: hidden;
-  background: #f7edde;
+  background: linear-gradient(115deg, #e8eee3 0%, #fbf8ef 55%, #e3eef0 100%);
   padding: clamp(42px, 5vw, 78px) max(6vw, 24px);
 }
 .hero-content {
@@ -44,11 +44,11 @@ nav a:hover { text-decoration:underline; }
 }
 .invitation {
   text-align: center;
-  color: #3b392f;
+  color: var(--ink);
   padding: 28px 0;
 }
 .invitation .eyebrow {
-  color: #945d49;
+  color: #526e60;
   letter-spacing: .22em;
 }
 .invitation h1 {
@@ -58,34 +58,34 @@ nav a:hover { text-decoration:underline; }
   align-items: baseline;
   column-gap: .12em;
   margin: 22px 0 15px;
-  color: #403c32;
+  color: var(--ink);
   font-size: clamp(66px, 6.7vw, 106px);
   line-height: .96;
   letter-spacing: -.06em;
 }
-.invitation h1 i { color: #a45b45; font-size: .72em; }
+.invitation h1 i { color: #728c7b; font-size: .72em; }
 .hero-message {
   margin: 23px auto 30px;
-  color: #8d5b4b;
+  color: #526e60;
   font: italic 500 clamp(20px, 2.1vw, 28px)/1.3 var(--serif);
 }
 .invitation .date {
   margin: 0;
-  color: #403c32;
+  color: var(--ink);
   font-size: clamp(29px, 3vw, 40px);
 }
 .hero-location {
   margin: 8px 0 28px;
-  color: #6b6054;
+  color: #526d62;
   font-size: .84rem;
   letter-spacing: .03em;
 }
 .hero .button {
   min-height: 48px;
-  background: #92533f;
+  background: var(--moss);
   padding-inline: 25px;
 }
-.hero .button:hover { background: #73402f; }
+.hero .button:hover { background: #294336; }
 .hero-artwork {
   position: relative;
   display: flex;
@@ -94,13 +94,13 @@ nav a:hover { text-decoration:underline; }
   width: min(100%, 410px);
   margin: 0 auto;
   padding: clamp(16px, 2vw, 28px);
-  background: #efdbcb;
+  background: #e2ebe5;
 }
 .hero-artwork::before {
   content: '';
   position: absolute;
   inset: 9px;
-  border: 1px solid #b9866a;
+  border: 1px solid #9db5a8;
   opacity: .6;
   pointer-events: none;
 }
