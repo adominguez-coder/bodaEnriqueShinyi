@@ -52,10 +52,10 @@ async function getSheetId() {
   return guestSheetId;
 }
 
-const fields = ['nombre','apellidos','asistencia','alergias','autobus','parada','cancion','comentarios','submissionId','fechaCliente','estado','cubierto','voto'];
+const fields = ['nombre','apellidos','asistencia','alergias','autobus','parada','cancion','comentarios','submissionId','fechaCliente','estado','cubierto','voto','grupoId'];
 export async function listGuests() {
   if (appsScript.isConfigured()) return appsScript.listGuests();
-  const {values = []} = await sheets('B2:N');
+  const {values = []} = await sheets('B2:O');
   return values.map((cells, i) => ({
     row:i + 2, ...Object.fromEntries(fields.map((key, j) => [key, cells[j] || '']))
   })).filter(guest => guest.nombre || guest.apellidos);
@@ -68,16 +68,31 @@ function serialize(fn) {
   return operation;
 }
 
+function guestsForSubmission(guest) {
+  const {pareja, ...first} = guest;
+  if (!pareja) return [first];
+  const bytes = createHash('sha256').update('pareja:' + first.submissionId).digest().subarray(0,16);
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = bytes.toString('hex');
+  const partnerId = hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  const grupoId = first.submissionId;
+  return [{...first, grupoId}, {...first, ...pareja, submissionId:partnerId, grupoId, voto:'', cancion:'', comentarios:''}];
+}
+
 export function addGuest(guest) {
-  if (appsScript.isConfigured()) return appsScript.addGuest(guest);
+  const guests = guestsForSubmission(guest);
+  if (appsScript.isConfigured()) return guests.length === 1 ? appsScript.addGuest(guests[0]) : appsScript.addGuests(guests);
   return serialize(async () => {
     const {values = []} = await sheets('J2:J');
-    if (values.some(([id]) => id === guest.submissionId)) return;
+    const existing = guests.map(person => values.some(([id]) => id === person.submissionId));
+    if (existing.every(Boolean)) return;
+    if (existing.some(Boolean)) throw new Error('La respuesta de pareja esta incompleta.');
     const sheetId = await getSheetId();
-    const rowValues = [new Date().toISOString(), ...fields.map(key => guest[key] || '')];
-    const appendCells = {sheetId, fields:'userEnteredValue', rows:[{
-      values:rowValues.map(stringValue => ({userEnteredValue:{stringValue}}))
-    }]};
+    const now = new Date().toISOString();
+    const appendCells = {sheetId, fields:'userEnteredValue', rows:guests.map(person => ({
+      values:[now, ...fields.map(key => person[key] || '')].map(stringValue => ({userEnteredValue:{stringValue}}))
+    }))};
     // El identificador único y la nueva fila se confirman juntos en Sheets.
     // Una colisión de 31 bits entre dos UUID distintos usa otro identificador.
     for (let probe = 0; probe < 8; probe++) {
@@ -92,7 +107,11 @@ export function addGuest(guest) {
         let marker;
         try { marker = await request('/developerMetadata/' + metadataId); }
         catch { throw error; }
-        if (marker.metadataKey === metadataKey && marker.metadataValue === metadataValue) return;
+        if (marker.metadataKey === metadataKey && marker.metadataValue === metadataValue) {
+          const {values: saved = []} = await sheets('J2:J');
+          if (guests.every(person => saved.some(([id]) => id === person.submissionId))) return;
+          throw new Error('No se pudo verificar la respuesta completa.');
+        }
       }
     }
     throw new Error('No se pudo reservar el identificador de respuesta.');

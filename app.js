@@ -42,30 +42,48 @@ function newSubmissionId() {
   return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
 }
 
+function reflectAllergyGroup(prefix, enabled) {
+  const partner = prefix === 'partner';
+  const mode = partner ? fields.partnerAllergyMode : fields.allergyMode;
+  const options = [...form.querySelectorAll(partner ? 'input[name="partnerAllergyOption"]' : 'input[name="allergyOption"]')];
+  const other = partner ? fields.partnerAllergyOther : fields.allergyOther;
+  const wantsDetail = enabled && mode.value === 'indicate';
+  const otherSelected = wantsDetail && options.some(option => option.value === 'Otros' && option.checked);
+  document.querySelector(partner ? '#partner-allergy-detail' : '#allergy-detail').hidden = !wantsDetail;
+  document.querySelector(partner ? '#partner-allergy-other-wrap' : '#allergy-other-wrap').hidden = !otherSelected;
+  options.forEach(option => { option.disabled = !wantsDetail; });
+  other.disabled = !otherSelected;
+  other.required = otherSelected;
+  options[0].setCustomValidity(wantsDetail && !options.some(option => option.checked)
+    ? 'Selecciona al menos una opción alimentaria.' : '');
+}
+
+function selectedAllergies(partner = false) {
+  const mode = partner ? fields.partnerAllergyMode : fields.allergyMode;
+  const other = partner ? fields.partnerAllergyOther : fields.allergyOther;
+  if (mode.value === 'none') return 'Ninguna';
+  return [...form.querySelectorAll(partner ? 'input[name="partnerAllergyOption"]:checked' : 'input[name="allergyOption"]:checked')]
+    .map(option => option.value === 'Otros' ? 'Otros: ' + other.value.trim() : option.value).join(', ');
+}
+
 function reflectAttendance() {
   const attending = fields.attendance.value === 'yes';
-  const notAttending = fields.attendance.value === 'no';
-  const riding = !notAttending && fields.bus.value === 'yes';
-  details.hidden = notAttending;
-  details.disabled = notAttending;
+  const withPartner = attending && fields.partner.value === 'yes';
+  const riding = attending && fields.bus.value === 'yes';
+  details.hidden = !attending;
+  details.disabled = !attending;
+  fields.partner.required = attending;
+  const partnerDetails = document.querySelector('#partner-details');
+  partnerDetails.hidden = !withPartner;
+  partnerDetails.disabled = !withPartner;
+  fields.partnerName.required = withPartner;
+  fields.partnerSurname.required = withPartner;
   fields.bus.required = attending;
   voteWrap.hidden = !riding;
   fields.vote.disabled = !riding;
   fields.stop.disabled = !riding;
-  reflectAllergies(notAttending);
-}
-
-function reflectAllergies(notAttending) {
-  const wantsDetail = !notAttending && fields.allergyMode.value === 'indicate';
-  const options = [...form.querySelectorAll('input[name="allergyOption"]')];
-  const otherSelected = wantsDetail && options.some(option => option.value === 'Otros' && option.checked);
-  document.querySelector('#allergy-detail').hidden = !wantsDetail;
-  document.querySelector('#allergy-other-wrap').hidden = !otherSelected;
-  options.forEach(option => { option.disabled = !wantsDetail; });
-  fields.allergyOther.disabled = !otherSelected;
-  fields.allergyOther.required = otherSelected;
-  options[0].setCustomValidity(wantsDetail && !options.some(option => option.checked)
-    ? 'Selecciona al menos una opción alimentaria.' : '');
+  reflectAllergyGroup('', attending);
+  reflectAllergyGroup('partner', withPartner);
 }
 
 form.addEventListener('change', reflectAttendance);
@@ -79,16 +97,24 @@ form.addEventListener('submit', async event => {
     nombre: fields.namedItem('name').value.trim(),
     apellidos: fields.surname.value.trim(),
     asistira: attending,
-    alergias: attending ? (fields.allergyMode.value === 'none' ? 'Ninguna' :
-      [...form.querySelectorAll('input[name="allergyOption"]:checked')].map(option =>
-        option.value === 'Otros' ? 'Otros: ' + fields.allergyOther.value.trim() : option.value
-      ).join(', ')) : '',
+    alergias: attending ? selectedAllergies() : '',
     usaraAutobus: riding,
     parada: riding ? fields.stop.value.trim() : '',
     cancion: attending ? fields.song.value.trim() : '',
     comentarios: fields.comments.value.trim(),
     voto: riding ? fields.vote.value : ''
   };
+  if (attending && fields.partner.value === 'yes') {
+    response.pareja = {
+      nombre: fields.partnerName.value.trim(),
+      apellidos: fields.partnerSurname.value.trim(),
+      alergias: selectedAllergies(true)
+    };
+    if (!response.pareja.nombre || !response.pareja.apellidos) {
+      result.textContent = 'Escribe el nombre y los apellidos de tu pareja.';
+      return;
+    }
+  }
   if (!response.nombre || !response.apellidos) {
     result.textContent = 'Escribe tu nombre y tus apellidos.';
     return;
@@ -122,14 +148,17 @@ form.addEventListener('submit', async event => {
       throw new Error('backend');
     }
     const data = await reply.json();
+    if (!reply.ok && data.code === 'couple_not_ready') throw new Error('couple_not_ready');
     if (!reply.ok || data.ok !== true) throw new Error('service');
     for (const element of fields) element.disabled = true;
     result.textContent = attending ? '¡Gracias! Hemos recibido tu confirmación. Nos vemos en mayo.' : 'Gracias por avisarnos. Hemos recibido tu respuesta.';
   } catch (error) {
     submit.disabled = false;
-    const message = error.message === 'backend'
-      ? 'El servicio de confirmaciones no está disponible en esta dirección. Contacta con los novios para confirmar tu asistencia.'
-      : 'No hemos podido guardar tu respuesta en este momento. Contacta con los novios si el problema continúa.';
+    const message = error.message === 'couple_not_ready'
+      ? 'La confirmación conjunta aún no está disponible. Contacta con los novios para confirmar las dos asistencias.'
+      : error.message === 'backend'
+        ? 'El servicio de confirmaciones no está disponible en esta dirección. Contacta con los novios para confirmar tu asistencia.'
+        : 'No hemos podido guardar tu respuesta en este momento. Contacta con los novios si el problema continúa.';
     result.textContent = message + ' Tus datos siguen en el formulario.';
   } finally {
     clearTimeout(timeout);

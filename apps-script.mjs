@@ -41,6 +41,16 @@ export async function addGuest(guest) {
   if (result.ok !== true) throw new Error('Apps Script no ha guardado la respuesta.');
 }
 
+export async function addGuests(guests) {
+  if (process.env.APPS_SCRIPT_COUPLES_READY !== 'true') {
+    throw Object.assign(new Error('La confirmacion conjunta aun no esta disponible.'), {status:503, code:'couple_not_ready'});
+  }
+  const result = await call('addGuests', {version:'couple-v1', guests});
+  if (result.ok !== true || result.version !== 'couple-v1') {
+    throw new Error('El servicio de la hoja no admite todavia confirmaciones de pareja.');
+  }
+}
+
 export async function listGuests() {
   const result = await call('listGuests');
   if (result.ok !== true || !Array.isArray(result.guests)) {

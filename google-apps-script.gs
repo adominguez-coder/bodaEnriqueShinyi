@@ -10,6 +10,7 @@ const GUEST_FIELDS = [
   'cancion', 'comentarios', 'submissionId', 'fechaCliente', 'estado',
   'cubierto', 'voto'
 ];
+const ALL_GUEST_FIELDS = [...GUEST_FIELDS, 'grupoId'];
 
 function json_(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
@@ -47,7 +48,7 @@ function sheet_() {
 
 function rows_(sheet) {
   const lastRow = sheet.getLastRow();
-  return lastRow < 2 ? [] : sheet.getRange(2, 2, lastRow - 1, GUEST_FIELDS.length).getValues();
+  return lastRow < 2 ? [] : sheet.getRange(2, 2, lastRow - 1, ALL_GUEST_FIELDS.length).getValues();
 }
 
 function findGuest_(rows, id) {
@@ -60,7 +61,7 @@ function validateId_(id) {
   }
 }
 
-function addGuest_(sheet, guest) {
+function guestValues_(guest) {
   if (!guest || typeof guest !== 'object' || Array.isArray(guest)) {
     throw new Error('Datos no válidos');
   }
@@ -75,7 +76,11 @@ function addGuest_(sheet, guest) {
       !Number.isFinite(Date.parse(guest.fechaCliente))) {
     throw new Error('Datos no válidos');
   }
-  const values = GUEST_FIELDS.map(field => safeText_(guest[field] || '', maxLengths[field]));
+  return GUEST_FIELDS.map(field => safeText_(guest[field] || '', maxLengths[field]));
+}
+
+function addGuest_(sheet, guest) {
+  const values = guestValues_(guest);
   const rows = rows_(sheet);
   if (findGuest_(rows, guest.submissionId) >= 0) return { ok: true, duplicate: true };
   sheet.getRange(sheet.getLastRow() + 1, 1, 1, 14)
@@ -84,10 +89,34 @@ function addGuest_(sheet, guest) {
   return { ok: true };
 }
 
+function addGuests_(sheet, payload) {
+  if (!payload || payload.version !== 'couple-v1' || !Array.isArray(payload.guests) || payload.guests.length !== 2) throw new Error('Datos no validos');
+  const [first, second] = payload.guests;
+  const firstValues = guestValues_(first);
+  const secondValues = guestValues_(second);
+  validateId_(first.grupoId);
+  if (first.grupoId !== first.submissionId || second.grupoId !== first.grupoId || first.submissionId === second.submissionId ||
+      first.asistencia !== second.asistencia || first.autobus !== second.autobus || first.parada !== second.parada ||
+      second.voto || second.cancion || second.comentarios) throw new Error('Datos de pareja no validos');
+  const rows = rows_(sheet);
+  const exists = [first, second].map(g => findGuest_(rows, g.submissionId) >= 0);
+  if (exists.every(Boolean)) return {ok:true, duplicate:true, version:'couple-v1'};
+  if (exists.some(Boolean)) throw new Error('Respuesta de pareja incompleta');
+  const heading = sheet.getRange(1,15).getValue();
+  if (heading && heading !== 'grupoId') throw new Error('La columna de grupo ya esta ocupada');
+  if (!heading) sheet.getRange(1,15).setValue('grupoId');
+  const now = new Date();
+  sheet.getRange(sheet.getLastRow()+1,1,2,15).setValues([
+    [now,...firstValues,first.grupoId], [now,...secondValues,second.grupoId]
+  ]);
+  SpreadsheetApp.flush();
+  return {ok:true, version:'couple-v1'};
+}
+
 function listGuests_(sheet) {
   const guests = rows_(sheet).map((cells, index) => {
     const guest = { row: index + 2 };
-    GUEST_FIELDS.forEach((field, position) => {
+    ALL_GUEST_FIELDS.forEach((field, position) => {
       const value = cells[position];
       guest[field] = value instanceof Date ? value.toISOString() : String(value || '');
     });
@@ -115,7 +144,7 @@ function doPost(event) {
         event.postData.contents.length > 20000) throw new Error('Solicitud no válida');
     const data = JSON.parse(event.postData.contents);
     authenticate_(data.secret);
-    if (!['addGuest', 'listGuests', 'updateGuest'].includes(data.action)) {
+    if (!['addGuest', 'addGuests', 'listGuests', 'updateGuest'].includes(data.action)) {
       throw new Error('Operación no válida');
     }
 
@@ -125,6 +154,7 @@ function doPost(event) {
     try {
       const sheet = sheet_();
       if (data.action === 'addGuest') return json_(addGuest_(sheet, data.payload));
+      if (data.action === 'addGuests') return json_(addGuests_(sheet, data.payload));
       if (data.action === 'listGuests') return json_(listGuests_(sheet));
       return json_(updateGuest_(sheet, data.payload || {}));
     } finally {
