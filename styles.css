@@ -305,3 +305,10 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
     gap: 10px 14px;
   }
 }
+/* Mantener hora y título juntos en teléfonos estrechos. */
+@media (max-width: 380px) {
+  .venue-heading { gap: 8px; }
+  .venue-heading h3 { font-size: 27px; }
+  .venue-time { font-size: 21px; }
+  .rsvp-heading p:last-child { font-size: .9rem; }
+}

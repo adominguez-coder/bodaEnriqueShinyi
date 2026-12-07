@@ -30,6 +30,18 @@ const result = document.querySelector('#result');
 const submit = form.querySelector('button');
 let attempt;
 
+// Keep the same id when retrying, even in browsers without crypto.randomUUID().
+function newSubmissionId() {
+  const cryptoApi = window.crypto;
+  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== 'function') throw new Error('random');
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+}
+
 function reflectAttendance() {
   const attending = fields.attendance.value === 'yes';
   const notAttending = fields.attendance.value === 'no';
@@ -83,19 +95,27 @@ form.addEventListener('submit', async event => {
   }
   const signature = JSON.stringify(response);
   if (!attempt || attempt.signature !== signature) {
-    attempt = {signature, submissionId: crypto.randomUUID(), fechaCliente: new Date().toISOString()};
+    try {
+      attempt = {signature, submissionId: newSubmissionId(), fechaCliente: new Date().toISOString()};
+    } catch {
+      result.textContent = 'No se ha podido preparar el envío en este navegador. Prueba con otro navegador o contacta con los novios. Tus datos siguen en el formulario.';
+      return;
+    }
   }
   submit.disabled = true;
   result.textContent = 'Enviando tu respuesta…';
+  let timeout;
   try {
     if (location.protocol === 'file:') {
       throw new Error('backend');
     }
+    const controller = new AbortController();
+    timeout = setTimeout(() => controller.abort(), 20000);
     const reply = await fetch('/api/rsvp', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({...response, submissionId: attempt.submissionId, fechaCliente: attempt.fechaCliente}),
-      signal: AbortSignal.timeout(20000)
+      signal: controller.signal
     });
     if (reply.status === 404 || reply.status === 405 ||
         !(reply.headers.get('content-type') || '').includes('application/json')) {
@@ -111,5 +131,7 @@ form.addEventListener('submit', async event => {
       ? 'El servicio de confirmaciones no está disponible en esta dirección. Contacta con los novios para confirmar tu asistencia.'
       : 'No hemos podido guardar tu respuesta en este momento. Contacta con los novios si el problema continúa.';
     result.textContent = message + ' Tus datos siguen en el formulario.';
+  } finally {
+    clearTimeout(timeout);
   }
 });
