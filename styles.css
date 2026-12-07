@@ -267,17 +267,10 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
   margin: 0;
 }
 .venue-time {
-  display: inline-flex;
-  align-items: center;
   white-space: nowrap;
-  color: #426d73;
-  background: #eaf2ef;
-  border: 1px solid #c6d9d3;
-  border-radius: 999px;
-  padding: 8px 14px;
-  font: 600 1rem/1.2 'DM Sans', system-ui, sans-serif;
+  color: var(--clay);
+  font: italic 500 clamp(24px, 2vw, 30px)/1.2 var(--serif);
   font-variant-numeric: tabular-nums;
-  letter-spacing: .02em;
 }
 .venue-copy p {
   margin: 16px 0 26px;
@@ -310,8 +303,5 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
   }
   .venue-heading {
     gap: 10px 14px;
-  }
-  .venue-time {
-    font-size: .9rem;
   }
 }
