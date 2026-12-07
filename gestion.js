@@ -296,14 +296,14 @@ function choice(form, label, options, value) {
 }
 
 function guestCard(guest, compact = false) {
-  const card = element('details',undefined,'guest-card');
+  const card = element('details',undefined,compact ? 'guest-card compact' : 'guest-card');
   card.append(element('summary',compact ? 'Ver / editar' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar')));
   const content = element('div',undefined,'guest-content');
   const info = element('dl');
   for (const [label,value] of Object.entries({
     'Asistencia':guest.asistencia, 'Alergias o necesidades':guest.alergias, 'Autobús':guest.autobus,
     'Parada':guest.parada, 'Preferencia de vuelta':schedules[guest.voto] || guest.voto,
-    'Canción':guest.cancion, 'Comentarios':guest.comentarios, 'Estado':guest.estado,
+    'Canción':guest.cancion, 'Comentarios':guest.comentarios,
     'Cubierto':guest.cubierto, 'Fecha de respuesta':guest.fechaCliente
   })) {
     if (value) info.append(element('dt',label),element('dd',value));
@@ -311,16 +311,20 @@ function guestCard(guest, compact = false) {
   content.append(info);
   if (guest.submissionId) {
     const form = element('form',undefined,'edit');
-    const state = choice(form,'Estado',['Pendiente','Revisado'],guest.estado || 'Pendiente');
+
     const cover = choice(form,'Tipo de cubierto',['','Adulto','Adolescente','Cubierto niño'],guest.cubierto || '');
-    const save = element('button','Guardar','secondary');
+    const save = element('button','Guardar cubierto','save-cover');
     save.type = 'submit';
     form.append(save);
+    if (!['Pendiente', 'Revisado'].includes(guest.estado)) {
+      save.disabled = true;
+      form.append(element('p','Esta respuesta no admite edición desde el panel. Revisa los datos de su fila en la hoja.','edit-note'));
+    }
     form.addEventListener('submit',async event => {
       event.preventDefault();
       save.disabled = true;
       try {
-        await request('guest',{submissionId:guest.submissionId,estado:state.value,cubierto:cover.value});
+        await request('guest',{submissionId:guest.submissionId,estado:guest.estado,cubierto:cover.value});
         await refresh();
         message('Cambios guardados para '+fullName(guest)+'.');
       } catch(error) { message(error.message); }
@@ -493,7 +497,7 @@ byId('copy-catering').addEventListener('click',async () => {
 });
 
 byId('export').addEventListener('click',() => {
-  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Estado','estado'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
+  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
   const csvValue = value => {
     let text = String(value || '');
     if (/^\s*[=+\-@\t\r]/.test(text)) text = "'" + text;
