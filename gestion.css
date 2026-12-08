@@ -380,6 +380,7 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   background: transparent;
 }
 .guest-card > summary {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   justify-content: space-between;

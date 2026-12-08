@@ -213,6 +213,7 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
   .hero-art { height: min(94vw, 440px); }
   nav a:not(.pill):not(.nav-faq) { display:none; }
   nav { gap:10px; }
+  nav .nav-faq, nav .pill { display:inline-flex; align-items:center; min-height:44px; }
   nav .nav-faq { font-size:.78rem; }
   nav .pill { font-size:.8rem; padding:7px 12px; }
   h1 { font-size:clamp(48px,12vw,80px); }
@@ -316,8 +317,8 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 /* Mantener hora y título juntos en teléfonos estrechos. */
 @media (max-width: 380px) {
   nav { gap: 6px; }
-  nav .nav-faq { font-size: .7rem; }
-  nav .pill { font-size: .7rem; padding: 7px 8px; }
+  nav .nav-faq { font-size: .75rem; }
+  nav .pill { font-size: .75rem; padding: 7px 8px; }
   .venue-heading { gap: 8px; }
   .venue-heading h3 { font-size: 27px; }
   .venue-time { font-size: 21px; }
