@@ -32,3 +32,10 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Motivo: cambio acotado que requiere verificar la exactitud de los datos y la interacción accesible, incluidos escenarios en los que falle la copia.
 - Controles: comparación con los datos facilitados, comprobación del formato y dígitos de control, sintaxis y pruebas aisladas de copia y errores; no se ha verificado la titularidad ni efectuado una prueba visual en navegador.
 - Cuota y consumo: no visibles; no se dispone de una medición independiente.
+
+## 8 de diciembre de 2026 - Texto del botón de regalos
+
+- Alcance: acortar el texto visible del botón de copia.
+- Modelo y razonamiento: no visibles; se trata de un cambio de texto puntual y comprobable.
+- Controles: revisión del cambio y comprobación de integridad del diff.
+- Cuota y consumo: no visibles.
