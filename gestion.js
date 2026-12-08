@@ -232,6 +232,19 @@ function renderTransport() {
     if (!group.length) card.append(element('p','No hay invitados en esta opción.','empty'));
     container.append(card);
   }
+  const historicVotes = pending.filter(g => ['A','B','C'].includes(sharedValue(g,'voto')));
+  if (historicVotes.length) {
+    const historic = element('article',undefined,'card');
+    historic.append(element('p','Respuestas anteriores','eyebrow'),element('h3','Preferencias de vuelta históricas'),element('p','Estas personas indicaron autobús y votaron horarios, pero no especificaron trayecto. No se incluyen en el total de vuelta.','empty'));
+    for (const vote of ['A','B','C']) {
+      historic.append(line('Opción '+vote+' · '+schedules[vote],historicVotes.filter(g => sharedValue(g,'voto') === vote).length));
+    }
+    for (const guest of historicVotes) {
+      const vote = sharedValue(guest,'voto');
+      historic.append(personLine(guest,'Opción '+vote+' · '+schedules[vote]+(guest.parada ? ' · '+guest.parada : '')));
+    }
+    container.append(historic);
+  }
 }
 
 function renderCatering() {
