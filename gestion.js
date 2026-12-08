@@ -191,13 +191,18 @@ function renderSummary() {
     line('No asisten',guests.filter(g => no(g.asistencia)).length),
     line('Sin confirmar',guests.filter(g => !yes(g.asistencia) && !no(g.asistencia)).length)
   );
-  byId('bus-summary').replaceChildren(
-    line('Usarán autobús de ida',guests.filter(needsOutbound).length),
-    line('Usarán autobús de vuelta',guests.filter(needsReturn).length),
-    line('Sí, trayecto sin indicar',confirmed.filter(g => busTrip(g) === 'unknown').length),
-    line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),
-    line('Sin indicar',confirmed.filter(g => busTrip(g) === 'unspecified').length)
-  );
+  const busCounts = [
+    ['Solo ida','ida'],
+    ['Solo vuelta','vuelta'],
+    ['Ida y vuelta','ida_vuelta'],
+    ['No usarán autobús','no']
+  ];
+  const busRows = busCounts.map(([label, trip]) => line(label, confirmed.filter(g => busTrip(g) === trip).length));
+  const legacyBus = confirmed.filter(g => busTrip(g) === 'unknown').length;
+  const unspecifiedBus = confirmed.filter(g => busTrip(g) === 'unspecified').length;
+  if (legacyBus) busRows.push(line('Sí, trayecto sin indicar',legacyBus));
+  if (unspecifiedBus) busRows.push(line('Sin indicar',unspecifiedBus));
+  byId('bus-summary').replaceChildren(...busRows);
   const latest = byId('latest');
   latest.replaceChildren(...guests.slice(-10).reverse().map(guest => {
     const button = element('button', undefined, 'person-line latest-response');
