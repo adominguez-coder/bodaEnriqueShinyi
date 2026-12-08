@@ -539,6 +539,10 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
 
 /* Economía: controles compactos y coste total destacado. */
 .price-form { gap: 12px; margin-top: 20px; }
+@media (min-width: 601px) {
+  .finance-prices-card { display: flex; flex-direction: column; }
+  .finance-prices-card .price-form { flex: 1; align-content: space-between; }
+}
 .price-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .price-form .price-field label { font-size: 13px; }
 .price-control { grid-template-columns: 44px minmax(0, 84px) 44px; gap: 5px; flex: 0 0 182px; }

@@ -16,3 +16,11 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Motivo: la auditoría abarca distintas vistas, interacción y accesibilidad móvil; requiere revisar los cambios y sus efectos sin afectar a los datos de invitados ni al trabajo prioritario de OPE.
 - Controles: revisión de estructura y reglas adaptables; consultar el resultado final para los hallazgos y comprobaciones completadas. La comprobación gráfica aislada sigue pendiente: el entorno independiente no dispone de copia del proyecto y no se han transferido archivos ni datos sin autorización.
 - Cuota y consumo: no visibles; no se dispone de una medición independiente de consumo o de la hora de restablecimiento para este encargo.
+
+## 8 de diciembre de 2026 - Equilibrio de Economía y revisión visual móvil
+
+- Alcance: ajuste visual de la tarjeta de precios y de la etiqueta de proveedores, y continuación de la revisión móvil en un entorno aislado con datos ficticios.
+- Modelo y razonamiento: la configuración efectiva del agente principal y de los agentes que heredan su configuración no es visible; no se atribuye un modelo o nivel concreto.
+- Motivo: cambio de presentación acotado y revisión de varias vistas que requiere comprobar legibilidad y adaptación sin modificar datos reales.
+- Controles: revisión del diff y comprobación de integridad; la comprobación visual aislada se detalla en el resultado del encargo.
+- Cuota y consumo: no visibles; no se dispone de una medición independiente.
