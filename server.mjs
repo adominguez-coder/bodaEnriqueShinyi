@@ -67,7 +67,11 @@ function guest(data) {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(submissionId) || !Number.isFinite(Date.parse(fechaCliente))) fail(400,'Identificador o fecha incorrectos.');
   if (typeof data.asistira !== 'boolean' || typeof data.usaraAutobus !== 'boolean') fail(400,'Revisa asistencia y transporte.');
   const bus = data.asistira && data.usaraAutobus;
-  const voto = bus ? clean(data,'voto',1) : '';
+  const requestedTrip = clean(data,'trayectoAutobus',20);
+  if (!['','no','ida','vuelta','ida_vuelta'].includes(requestedTrip)) fail(400,'Revisa el trayecto de autobús.');
+  if (requestedTrip && ((requestedTrip !== 'no') !== bus)) fail(400,'Revisa el trayecto de autobús.');
+  const trayectoAutobus = requestedTrip || (bus ? '' : 'no');
+  const voto = bus && trayectoAutobus !== 'ida' ? clean(data,'voto',1) : '';
   if (!['','A','B','C'].includes(voto)) fail(400,'Voto incorrecto.');
   let pareja;
   if (data.pareja !== undefined && data.pareja !== null) {
@@ -77,7 +81,7 @@ function guest(data) {
   }
   return {nombre,apellidos,submissionId,fechaCliente,asistencia:data.asistira?'Sí':'No',autobus:bus?'Sí':'No',
     alergias:data.asistira?clean(data,'alergias',500):'',parada:bus?clean(data,'parada',200):'',
-    cancion:clean(data,'cancion',250),comentarios:clean(data,'comentarios',1500),voto,estado:'Pendiente',cubierto:data.asistira?'Adulto':'',pareja};
+    cancion:clean(data,'cancion',250),comentarios:clean(data,'comentarios',1500),voto,estado:'Pendiente',cubierto:data.asistira?'Adulto':'',trayectoAutobus,pareja};
 }
 function session(req) {
   const value = (req.headers.cookie || '').split('; ').find(x => x.startsWith(cookieName+'='))?.slice(cookieName.length+1);

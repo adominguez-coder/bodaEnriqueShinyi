@@ -10,7 +10,7 @@ const GUEST_FIELDS = [
   'cancion', 'comentarios', 'submissionId', 'fechaCliente', 'estado',
   'cubierto', 'voto'
 ];
-const ALL_GUEST_FIELDS = [...GUEST_FIELDS, 'grupoId'];
+const ALL_GUEST_FIELDS = [...GUEST_FIELDS, 'grupoId', 'trayectoAutobus'];
 
 function json_(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
@@ -76,17 +76,32 @@ function guestValues_(guest) {
       !Number.isFinite(Date.parse(guest.fechaCliente))) {
     throw new Error('Datos no válidos');
   }
+  if (!['', 'no', 'ida', 'vuelta', 'ida_vuelta'].includes(guest.trayectoAutobus || '') ||
+      (guest.trayectoAutobus && (guest.trayectoAutobus !== 'no') !== (guest.autobus === 'Sí'))) {
+    throw new Error('Trayecto de autobús no válido');
+  }
   return GUEST_FIELDS.map(field => safeText_(guest[field] || '', maxLengths[field]));
+}
+
+function prepareTripColumn_(sheet) {
+  const heading = sheet.getRange(1, 16).getValue();
+  if (heading && heading !== 'trayectoAutobus') throw new Error('La columna de trayecto ya está ocupada');
+  if (!heading) sheet.getRange(1, 16).setValue('trayectoAutobus');
 }
 
 function addGuest_(sheet, guest) {
   const values = guestValues_(guest);
   const rows = rows_(sheet);
-  if (findGuest_(rows, guest.submissionId) >= 0) return { ok: true, duplicate: true };
-  sheet.getRange(sheet.getLastRow() + 1, 1, 1, 14)
-    .setValues([[new Date(), ...values]]);
+  const index = findGuest_(rows, guest.submissionId);
+  if (index >= 0) {
+    if (String(rows[index][14] || '') !== (guest.trayectoAutobus || '')) throw new Error('El trayecto guardado no coincide');
+    return { ok: true, duplicate: true, schema:'bus-trip-v1' };
+  }
+  prepareTripColumn_(sheet);
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, 16)
+    .setValues([[new Date(), ...values, '', guest.trayectoAutobus || '']]);
   SpreadsheetApp.flush();
-  return { ok: true };
+  return { ok: true, schema:'bus-trip-v1' };
 }
 
 function addGuests_(sheet, payload) {
@@ -96,21 +111,27 @@ function addGuests_(sheet, payload) {
   const secondValues = guestValues_(second);
   validateId_(first.grupoId);
   if (first.grupoId !== first.submissionId || second.grupoId !== first.grupoId || first.submissionId === second.submissionId ||
-      first.asistencia !== second.asistencia || first.autobus !== second.autobus || first.parada !== second.parada ||
+      first.asistencia !== second.asistencia || first.autobus !== second.autobus || first.parada !== second.parada || first.trayectoAutobus !== second.trayectoAutobus ||
       second.voto || second.cancion || second.comentarios) throw new Error('Datos de pareja no validos');
   const rows = rows_(sheet);
   const exists = [first, second].map(g => findGuest_(rows, g.submissionId) >= 0);
-  if (exists.every(Boolean)) return {ok:true, duplicate:true, version:'couple-v1'};
+  if (exists.every(Boolean)) {
+    if ([first, second].some(g => String(rows[findGuest_(rows, g.submissionId)][14] || '') !== (g.trayectoAutobus || ''))) {
+      throw new Error('El trayecto guardado no coincide');
+    }
+    return {ok:true, duplicate:true, version:'couple-v1', schema:'bus-trip-v1'};
+  }
   if (exists.some(Boolean)) throw new Error('Respuesta de pareja incompleta');
   const heading = sheet.getRange(1,15).getValue();
   if (heading && heading !== 'grupoId') throw new Error('La columna de grupo ya esta ocupada');
   if (!heading) sheet.getRange(1,15).setValue('grupoId');
+  prepareTripColumn_(sheet);
   const now = new Date();
-  sheet.getRange(sheet.getLastRow()+1,1,2,15).setValues([
-    [now,...firstValues,first.grupoId], [now,...secondValues,second.grupoId]
+  sheet.getRange(sheet.getLastRow()+1,1,2,16).setValues([
+    [now,...firstValues,first.grupoId,first.trayectoAutobus || ''], [now,...secondValues,second.grupoId,second.trayectoAutobus || '']
   ]);
   SpreadsheetApp.flush();
-  return {ok:true, version:'couple-v1'};
+  return {ok:true, version:'couple-v1', schema:'bus-trip-v1'};
 }
 
 function listGuests_(sheet) {
@@ -144,9 +165,10 @@ function doPost(event) {
         event.postData.contents.length > 20000) throw new Error('Solicitud no válida');
     const data = JSON.parse(event.postData.contents);
     authenticate_(data.secret);
-    if (!['addGuest', 'addGuests', 'listGuests', 'updateGuest'].includes(data.action)) {
+    if (!['capabilities', 'addGuest', 'addGuests', 'listGuests', 'updateGuest'].includes(data.action)) {
       throw new Error('Operación no válida');
     }
+    if (data.action === 'capabilities') return json_({ok:true, schema:'bus-trip-v1'});
 
     // El bloqueo también protege la comprobación de duplicados y la escritura.
     const lock = LockService.getScriptLock();

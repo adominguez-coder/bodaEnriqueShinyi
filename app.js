@@ -77,7 +77,7 @@ function selectedAllergies(partner = false) {
 function reflectAttendance() {
   const attending = fields.attendance.value === 'yes';
   const withPartner = attending && fields.partner.value === 'yes';
-  const riding = attending && fields.bus.value === 'yes';
+  const returning = attending && ['vuelta', 'ida_vuelta'].includes(fields.bus.value);
   details.hidden = !attending;
   details.disabled = !attending;
   fields.partner.required = attending;
@@ -87,9 +87,9 @@ function reflectAttendance() {
   fields.partnerName.required = withPartner;
   fields.partnerSurname.required = withPartner;
   fields.bus.required = attending;
-  voteWrap.hidden = !riding;
-  fields.vote.disabled = !riding;
-  fields.stop.disabled = !riding;
+  voteWrap.hidden = !returning;
+  fields.vote.disabled = !returning;
+  fields.stop.disabled = !returning;
   reflectAllergyGroup('', attending);
   reflectAllergyGroup('partner', withPartner);
 }
@@ -106,17 +106,19 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submit.disabled || !form.reportValidity()) return;
   const attending = fields.attendance.value === 'yes';
-  const riding = attending && fields.bus.value === 'yes';
+  const riding = attending && fields.bus.value !== 'no';
+  const returning = attending && ['vuelta', 'ida_vuelta'].includes(fields.bus.value);
   const response = {
     nombre: fields.namedItem('name').value.trim(),
     apellidos: fields.surname.value.trim(),
     asistira: attending,
     alergias: attending ? selectedAllergies() : '',
     usaraAutobus: riding,
-    parada: riding ? fields.stop.value.trim() : '',
+    trayectoAutobus: attending ? fields.bus.value : 'no',
+    parada: returning ? fields.stop.value.trim() : '',
     cancion: attending ? fields.song.value.trim() : '',
     comentarios: fields.comments.value.trim(),
-    voto: riding ? fields.vote.value : ''
+    voto: returning ? fields.vote.value : ''
   };
   if (attending && fields.partner.value === 'yes') {
     response.pareja = {

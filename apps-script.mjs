@@ -37,17 +37,26 @@ async function call(action, payload) {
 }
 
 export async function addGuest(guest) {
+  await requireTripSupport();
   const result = await call('addGuest', guest);
-  if (result.ok !== true) throw new Error('Apps Script no ha guardado la respuesta.');
+  if (result.ok !== true || result.schema !== 'bus-trip-v1') throw new Error('Apps Script no ha confirmado el trayecto de autobús.');
 }
 
 export async function addGuests(guests) {
   if (process.env.APPS_SCRIPT_COUPLES_READY !== 'true') {
     throw Object.assign(new Error('La confirmacion conjunta aun no esta disponible.'), {status:503, code:'couple_not_ready'});
   }
+  await requireTripSupport();
   const result = await call('addGuests', {version:'couple-v1', guests});
-  if (result.ok !== true || result.version !== 'couple-v1') {
+  if (result.ok !== true || result.version !== 'couple-v1' || result.schema !== 'bus-trip-v1') {
     throw new Error('El servicio de la hoja no admite todavia confirmaciones de pareja.');
+  }
+}
+
+async function requireTripSupport() {
+  const result = await call('capabilities');
+  if (result.ok !== true || result.schema !== 'bus-trip-v1') {
+    throw Object.assign(new Error('Actualiza la implementación de Apps Script antes de recibir trayectos.'), {status:503, code:'bus_trip_not_ready'});
   }
 }
 

@@ -52,10 +52,10 @@ async function getSheetId() {
   return guestSheetId;
 }
 
-const fields = ['nombre','apellidos','asistencia','alergias','autobus','parada','cancion','comentarios','submissionId','fechaCliente','estado','cubierto','voto','grupoId'];
+const fields = ['nombre','apellidos','asistencia','alergias','autobus','parada','cancion','comentarios','submissionId','fechaCliente','estado','cubierto','voto','grupoId','trayectoAutobus'];
 export async function listGuests() {
   if (appsScript.isConfigured()) return appsScript.listGuests();
-  const {values = []} = await sheets('B2:O');
+  const {values = []} = await sheets('B2:P');
   return values.map((cells, i) => ({
     row:i + 2, ...Object.fromEntries(fields.map((key, j) => [key, cells[j] || '']))
   })).filter(guest => guest.nombre || guest.apellidos);
@@ -84,9 +84,16 @@ export function addGuest(guest) {
   const guests = guestsForSubmission(guest);
   if (appsScript.isConfigured()) return guests.length === 1 ? appsScript.addGuest(guests[0]) : appsScript.addGuests(guests);
   return serialize(async () => {
-    const {values = []} = await sheets('J2:J');
-    const existing = guests.map(person => values.some(([id]) => id === person.submissionId));
-    if (existing.every(Boolean)) return;
+    const {values: headings = []} = await sheets('P1');
+    const heading = headings[0]?.[0] || '';
+    if (heading && heading !== 'trayectoAutobus') throw new Error('La columna de trayecto de autobús ya está ocupada.');
+    if (!heading) await sheets('P1', '?valueInputOption=RAW', 'PUT', {values:[['trayectoAutobus']]});
+    const {values = []} = await sheets('J2:P');
+    const existing = guests.map(person => values.find(row => row[0] === person.submissionId));
+    if (existing.every(Boolean)) {
+      if (existing.some((row, i) => (row[6] || '') !== (guests[i].trayectoAutobus || ''))) throw new Error('El trayecto guardado no coincide.');
+      return;
+    }
     if (existing.some(Boolean)) throw new Error('La respuesta de pareja esta incompleta.');
     const sheetId = await getSheetId();
     const now = new Date().toISOString();
@@ -108,8 +115,8 @@ export function addGuest(guest) {
         try { marker = await request('/developerMetadata/' + metadataId); }
         catch { throw error; }
         if (marker.metadataKey === metadataKey && marker.metadataValue === metadataValue) {
-          const {values: saved = []} = await sheets('J2:J');
-          if (guests.every(person => saved.some(([id]) => id === person.submissionId))) return;
+          const {values: saved = []} = await sheets('J2:P');
+          if (guests.every(person => saved.some(row => row[0] === person.submissionId && (row[6] || '') === (person.trayectoAutobus || '')))) return;
           throw new Error('No se pudo verificar la respuesta completa.');
         }
       }

@@ -15,7 +15,18 @@ const no = value => ['no','false'].includes(normalize(value));
 const hasNeeds = guest => guest.alergias && !['ninguna','no','no, ninguna','sin alergias','ninguno'].includes(normalize(guest.alergias));
 const fullName = guest => [guest.nombre,guest.apellidos].filter(Boolean).join(' ') || 'Sin nombre';
 const attending = guest => yes(guest.asistencia);
-const usingBus = guest => attending(guest) && yes(guest.autobus);
+// Las respuestas antiguas con "S\u00ed" no identifican el trayecto.
+const busTrip = guest => {
+  const trip = String(guest.trayectoAutobus || '').trim();
+  if (['ida','vuelta','ida_vuelta','no'].includes(trip)) return trip;
+  if (yes(guest.autobus)) return 'unknown';
+  if (no(guest.autobus)) return 'no';
+  return 'unspecified';
+};
+const busLabel = guest => ({ida:'Solo ida',vuelta:'Solo vuelta',ida_vuelta:'Ida y vuelta',no:'No',unknown:'S\u00ed, trayecto sin indicar',unspecified:'Sin indicar'})[busTrip(guest)];
+const usingBus = guest => attending(guest) && ['ida','vuelta','ida_vuelta','unknown'].includes(busTrip(guest));
+const needsOutbound = guest => attending(guest) && ['ida','ida_vuelta'].includes(busTrip(guest));
+const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].includes(busTrip(guest));
 const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(value);
 let guests = [];
 // Group members share transport preference, song and message; legacy rows have no group.
@@ -121,7 +132,7 @@ function showGuestDetails(guest) {
     ['Apellidos', guest.apellidos],
     ['Asistencia', guest.asistencia],
     ['Alergias o necesidades alimentarias', guest.alergias],
-    ['Autobús', guest.autobus],
+    ['Autobús', busLabel(guest)],
     ['Parada preferida', guest.parada],
     ['Preferencia de vuelta', sharedValue(guest, 'voto') ? (schedules[sharedValue(guest, 'voto')] ? 'Opción ' + sharedValue(guest, 'voto') + ' · ' + schedules[sharedValue(guest, 'voto')] : sharedValue(guest, 'voto')) : ''],
     ['Canción', sharedValue(guest, 'cancion')],
@@ -181,9 +192,11 @@ function renderSummary() {
     line('Sin confirmar',guests.filter(g => !yes(g.asistencia) && !no(g.asistencia)).length)
   );
   byId('bus-summary').replaceChildren(
-    line('Usarán autobús',guests.filter(usingBus).length),
-    line('No usarán autobús',confirmed.filter(g => no(g.autobus)).length),
-    line('Sin indicar',confirmed.filter(g => !yes(g.autobus) && !no(g.autobus)).length)
+    line('Usarán autobús de ida',guests.filter(needsOutbound).length),
+    line('Usarán autobús de vuelta',guests.filter(needsReturn).length),
+    line('Sí, trayecto sin indicar',confirmed.filter(g => busTrip(g) === 'unknown').length),
+    line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),
+    line('Sin indicar',confirmed.filter(g => busTrip(g) === 'unspecified').length)
   );
   const latest = byId('latest');
   latest.replaceChildren(...guests.slice(-10).reverse().map(guest => {
@@ -202,9 +215,15 @@ function renderSummary() {
 }
 
 function renderTransport() {
-  const busGuests = guests.filter(usingBus);
+  const busGuests = guests.filter(needsReturn);
   const container = byId('transport');
   container.replaceChildren();
+  const totals = element('article',undefined,'card');
+  totals.append(element('p','Personas por trayecto','eyebrow'),element('h3','Necesidades de transporte'),line('Ida',guests.filter(needsOutbound).length),line('Vuelta',guests.filter(needsReturn).length),line('Sí, trayecto sin indicar',guests.filter(g => attending(g) && busTrip(g) === 'unknown').length));
+  const pending = guests.filter(g => attending(g) && busTrip(g) === 'unknown');
+  if (pending.length) totals.append(element('p','Las respuestas anteriores que solo indican "Sí" necesitan concretar el trayecto.','empty'));
+  for (const guest of pending) totals.append(personLine(guest, 'Trayecto sin indicar'));
+  container.append(totals);
   for (const [vote,title] of [['A','Opción A · '+schedules.A],['B','Opción B · '+schedules.B],['C','Opción C · '+schedules.C],['','Sin voto']]) {
     const group = busGuests.filter(g => vote ? sharedValue(g,'voto') === vote : !['A','B','C'].includes(sharedValue(g,'voto')));
     const card = element('article',undefined,'card');
@@ -292,12 +311,14 @@ function matches(guest) {
   if (attendance === 'other' && (yes(guest.asistencia) || no(guest.asistencia))) return false;
   const bus = byId('bus-filter').value;
   if (bus && !attending(guest)) return false;
-  if (bus === 'yes' && !yes(guest.autobus)) return false;
-  if (bus === 'no' && !no(guest.autobus)) return false;
-  if (bus === 'other' && (yes(guest.autobus) || no(guest.autobus))) return false;
+  if (bus === 'yes' && !usingBus(guest)) return false;
+  if (bus === 'no' && busTrip(guest) !== 'no') return false;
+  if (bus === 'other' && busTrip(guest) !== 'unspecified') return false;
+  if (['ida','vuelta','ida_vuelta','unknown'].includes(bus) && busTrip(guest) !== bus) return false;
   const vote = byId('vote-filter').value;
-  if (vote && !usingBus(guest)) return false;
   const selectedVote = sharedValue(guest,'voto');
+  // Los votos antiguos siguen siendo consultables sin asignarles un trayecto.
+  if (vote && !needsReturn(guest) && !(busTrip(guest) === 'unknown' && ['A','B','C'].includes(selectedVote))) return false;
   if (vote === 'none' && ['A','B','C'].includes(selectedVote)) return false;
   if (vote && vote !== 'none' && selectedVote !== vote) return false;
   const stop = normalize(byId('stop-filter').value);
@@ -330,7 +351,7 @@ function guestCard(guest, compact = false) {
   const info = element('dl');
   for (const [label,value] of Object.entries({
     'Confirmación conjunta con':companionNames(guest),
-    'Asistencia':guest.asistencia, 'Alergias o necesidades':guest.alergias, 'Autobús':guest.autobus,
+    'Asistencia':guest.asistencia, 'Alergias o necesidades':guest.alergias, 'Autobús':busLabel(guest),
     'Parada':guest.parada, 'Preferencia de vuelta':schedules[sharedValue(guest,'voto')] || sharedValue(guest,'voto'),
     'Canción':sharedValue(guest,'cancion'), 'Comentarios':sharedValue(guest,'comentarios'),
     'Cubierto':guest.cubierto, 'Fecha de respuesta':guest.fechaCliente
@@ -390,7 +411,7 @@ function renderGuests() {
     const body = element('tbody');
     for (const guest of current) {
       const row = element('tr');
-      for (const value of [fullName(guest),guest.asistencia || 'Sin confirmar',guest.autobus || 'Sin indicar',visibleDetail(guest) || '—',guest.cubierto || 'Sin asignar']) row.append(element('td',value));
+      for (const value of [fullName(guest),guest.asistencia || 'Sin confirmar',busLabel(guest),visibleDetail(guest) || '—',guest.cubierto || 'Sin asignar']) row.append(element('td',value));
       const detail = element('td');
       detail.append(guestCard(guest,true));
       row.append(detail);
@@ -562,7 +583,7 @@ byId('copy-catering').addEventListener('click',async () => {
 });
 
 byId('export').addEventListener('click',() => {
-  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Pareja','__companion'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
+  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Pareja','__companion'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Trayecto de autobús','trayectoAutobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
   const csvValue = value => {
     let text = String(value || '');
     if (/^\s*[=+\-@\t\r]/.test(text)) text = "'" + text;
