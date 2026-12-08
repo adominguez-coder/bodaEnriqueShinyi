@@ -27,7 +27,7 @@ const busLabel = guest => no(guest.asistencia) ? 'N/A' : ({ida:'Solo ida',vuelta
 const usingBus = guest => attending(guest) && ['ida','vuelta','ida_vuelta','unknown'].includes(busTrip(guest));
 const needsOutbound = guest => attending(guest) && ['ida','ida_vuelta'].includes(busTrip(guest));
 const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].includes(busTrip(guest));
-const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:0}).format(value);
+const money = value => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + ' €';
 let guests = [];
 // Group members share transport preference, song and message; legacy rows have no group.
 function companions(guest) {
@@ -41,7 +41,8 @@ function companionNames(guest) {
   return companions(guest).map(fullName).join(', ');
 }
 let page = 1;
-let prices = {adulto:null,adolescente:null,nino:null};
+let prices = {adulto:null,adolescente:null,nino:null,proveedor:60};
+let providerCount = 0;
 
 function message(text) {
   const status = byId('status');
@@ -408,20 +409,29 @@ function renderFinance() {
   summary.replaceChildren(
     line('Adultos',counts.adulto),
     line('Adolescentes',counts.adolescente),
-    line('Niños',counts.nino),
-    line('Sin asignar',counts['sin asignar'])
+    line('Niños',counts.nino)
   );
   const keys = ['adulto','adolescente','nino'];
   const missing = keys.filter(key => counts[key] && prices[key] === null);
-  const total = keys.reduce((sum,key) => sum + counts[key] * (prices[key] ?? 0),0);
-  const partial = missing.length > 0 || counts['sin asignar'] > 0;
-  const totalLine = line(partial ? 'Coste estimado (parcial)' : 'Coste estimado', money(total));
+  const guestTotal = keys.reduce((sum,key) => sum + counts[key] * (prices[key] ?? 0),0);
+  const providerTotal = (providerCount ?? 0) * (prices.proveedor ?? 0);
+  const partial = missing.length > 0 || counts['sin asignar'] > 0 || providerCount === null || (providerCount > 0 && prices.proveedor === null);
+  const breakdown = element('div',undefined,'finance-breakdown');
+  for (const [label,amount] of [['Invitados',guestTotal],['Proveedores',providerTotal]]) {
+    const tile = element('div',undefined,'finance-cost-tile');
+    tile.append(element('span',label),element('strong',money(amount)));
+    breakdown.append(tile);
+  }
+  summary.append(breakdown);
+  const totalLine = line(partial ? 'Coste estimado (parcial)' : 'Coste estimado', money(guestTotal + providerTotal));
   totalLine.classList.add('finance-total');
   summary.append(totalLine);
   if (partial) {
     const labels = {adulto:'adulto',adolescente:'adolescente',nino:'niño'};
     const pending = [];
     if (missing.length) pending.push('Falta el precio de ' + missing.map(key => labels[key]).join(', '));
+    if (providerCount === null) pending.push('indica una cantidad válida de proveedores');
+    if (providerCount > 0 && prices.proveedor === null) pending.push('falta el precio del cubierto de proveedor');
     if (counts['sin asignar']) pending.push('faltan ' + counts['sin asignar'] + ' cubierto(s) por asignar');
     summary.append(element('p','Estimación parcial. ' + pending.join('; ') + '.','empty'));
   }
@@ -665,14 +675,19 @@ try {
   let hasFractionalPrices = false;
   for (const key of Object.keys(prices)) {
     const value = stored[key];
+    if (key === 'proveedor' && Object.hasOwn(stored,key) && value === null) prices[key] = null;
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000) {
       if (!Number.isInteger(value)) hasFractionalPrices = true;
       prices[key] = Math.round(value);
     }
-    byId('prices').elements[key].value = prices[key] === null ? '' : prices[key];
   }
+  if (Number.isInteger(stored.proveedorCount) && stored.proveedorCount >= 0 && stored.proveedorCount <= 1000000) providerCount = stored.proveedorCount;
   byId('price-rounding-note').hidden = !hasFractionalPrices;
 } catch {}
+for (const key of Object.keys(prices)) {
+  byId('prices').elements[key].value = prices[key] === null ? '' : prices[key];
+}
+byId('provider-count').value = providerCount;
 
 function currentPrices() {
   const next = {};
@@ -685,6 +700,12 @@ function currentPrices() {
 }
 
 const priceForm = byId('prices');
+const providerInput = byId('provider-count');
+providerInput.addEventListener('input',() => {
+  const value = providerInput.value === '' ? null : Number(providerInput.value);
+  providerCount = value !== null && Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : null;
+  renderFinance();
+});
 priceForm.addEventListener('input',event => {
   if (event.target.matches('input[type="number"]')) {
     prices = currentPrices();
@@ -706,7 +727,13 @@ priceForm.addEventListener('submit',event => {
   if (!priceForm.reportValidity()) return;
   const next = currentPrices();
   try {
-    localStorage.setItem(priceKey,JSON.stringify(next));
+    const count = providerInput.value === '' ? null : Number(providerInput.value);
+    if (count === null || !Number.isInteger(count) || count < 0 || count > 1000000) {
+      message('Indica una cantidad válida de proveedores.');
+      return;
+    }
+    localStorage.setItem(priceKey,JSON.stringify({...next,proveedorCount:count}));
+    providerCount = count;
     byId('price-rounding-note').hidden = true;
     prices = next;
     renderFinance();
