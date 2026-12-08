@@ -231,8 +231,12 @@ function renderTransport() {
   const container = byId('transport');
   container.replaceChildren();
   if (transportView === 'trips') {
-    const totals = element('article',undefined,'card');
-    totals.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'),line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
+    const totals = element('article',undefined,'transport-overview');
+    const heading = element('div',undefined,'transport-overview-heading');
+    heading.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'));
+    const metrics = element('div',undefined,'transport-overview-metrics');
+    metrics.append(line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
+    totals.append(heading,metrics);
     container.append(totals);
     const groups = [['ida','Solo ida'],['ida_vuelta','Ida y vuelta'],['vuelta','Solo vuelta']];
     if (pending.length) groups.push(['unknown','Trayecto sin indicar']);
