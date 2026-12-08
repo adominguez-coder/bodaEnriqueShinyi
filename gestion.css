@@ -746,3 +746,22 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   .finance-list-pagination { justify-content: center; gap: 8px; }
   .finance-page-button { padding-inline: 12px; }
 }
+/* Fichas y filtros del listado en pantallas estrechas. */
+.guest-card:not(.compact) > summary::after { display: none; }
+.guest-summary-name { min-width: 0; overflow-wrap: anywhere; }
+.guest-summary-action {
+  flex: 0 0 auto;
+  padding: 8px 15px;
+  border: 1px solid #afc8b8;
+  border-radius: 999px;
+  background: #f5f9f4;
+  color: #315746;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.guest-card:not(.compact) > summary:hover .guest-summary-action { border-color: #527d67; background: #eaf3ea; }
+@media (max-width: 850px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters label { min-width: 0; overflow-wrap: anywhere; }
+}

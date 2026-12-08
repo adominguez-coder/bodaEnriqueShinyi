@@ -546,8 +546,13 @@ function choice(form, label, options, value) {
 
 function guestCard(guest, compact = false) {
   const card = element('details',undefined,compact ? 'guest-card compact' : 'guest-card');
-  const summary = element('summary',compact ? 'Ver' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar'));
-  if (compact) summary.setAttribute('aria-label','Ver detalles de ' + fullName(guest));
+  const summary = element('summary');
+  if (compact) {
+    summary.textContent = 'Ver';
+    summary.setAttribute('aria-label','Ver detalles de ' + fullName(guest));
+  } else {
+    summary.append(element('span',fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar'),'guest-summary-name'),element('span','Ver','guest-summary-action'));
+  }
   card.append(summary);
   const content = element('div',undefined,'guest-content');
   const info = element('dl');

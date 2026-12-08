@@ -239,7 +239,7 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 .allergy-group { margin-top: 8px; }
 .allergy-group legend { font: 600 .92rem/1.5 'DM Sans',system-ui,sans-serif; padding: 10px 0 2px; }
 .allergy-mode, .allergy-options { display:flex; flex-wrap:wrap; gap: 8px; margin: 6px 0; }
-.choice { display:inline-flex; align-items:center; gap:8px; margin:0; padding:8px 12px; border:1px solid #c5ccbe; border-radius:4px; background:#fffdf7; cursor:pointer; }
+.choice { display:inline-flex; align-items:center; min-height:44px; gap:8px; margin:0; padding:8px 12px; border:1px solid #c5ccbe; border-radius:4px; background:#fffdf7; cursor:pointer; }
 .choice input { width:auto; min-width:auto; margin:0; accent-color:var(--moss); }
 .choice:has(input:checked) { background:#e9ecdf; border-color:var(--moss); }
 #allergy-detail p, .allergy-detail p { font-size:.84rem; margin:8px 0; }

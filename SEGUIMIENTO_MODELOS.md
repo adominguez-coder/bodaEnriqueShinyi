@@ -9,3 +9,10 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Motivo: cambio funcional y visual acotado que requiere verificar paginación, categorías y precios sin alterar datos. La selección efectiva de modelo y razonamiento no es observable; no se atribuye un nivel concreto.
 - Control: revisión del cambio y pruebas aisladas de los cálculos y la navegación; consultar el resultado final del encargo para su alcance y limitaciones.
 - Cuota: el usuario indicó aproximadamente un 45 % semanal restante y una ventana de 4 días y 4 horas hasta el restablecimiento. Es una estimación comunicada por el usuario, no una medición independiente; el consumo real del encargo y el restablecimiento no son visibles.
+## 8 de diciembre de 2026 — Auditoría móvil de la web
+
+- Alcance: revisión de la adaptación móvil de la página principal y del panel de gestión, con corrección de los problemas detectados.
+- Modelo y razonamiento: la configuración efectiva del agente principal y de los agentes que heredan su configuración no es visible en las herramientas de este encargo; no se atribuye un modelo o nivel concreto.
+- Motivo: la auditoría abarca distintas vistas, interacción y accesibilidad móvil; requiere revisar los cambios y sus efectos sin afectar a los datos de invitados ni al trabajo prioritario de OPE.
+- Controles: revisión de estructura y reglas adaptables; consultar el resultado final para los hallazgos y comprobaciones completadas. La comprobación gráfica aislada sigue pendiente: el entorno independiente no dispone de copia del proyecto y no se han transferido archivos ni datos sin autorización.
+- Cuota y consumo: no visibles; no se dispone de una medición independiente de consumo o de la hora de restablecimiento para este encargo.
