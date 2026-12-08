@@ -339,6 +339,8 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 .faq-answer { padding: 0 48px 23px 0; color: #435b50; font-size: .94rem; line-height: 1.75; }
 .faq-answer p { margin: 0 0 12px; }
 .faq-answer p:last-child { margin-bottom: 0; }
+.faq-color-sample { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 14px; color: #647d79; font-size: .78rem; letter-spacing: .02em; }
+.faq-color-swatch { display: inline-block; flex: 0 0 20px; width: 20px; height: 20px; border: 1px solid #86a4b0; border-radius: 50%; background: #a6c4d2; box-shadow: 0 0 0 3px #edf3f2; }
 @media (max-width: 720px) {
   .faq-inner { grid-template-columns: 1fr; gap: 18px; }
   .faq-intro h2 { margin-bottom: 12px; }
