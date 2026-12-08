@@ -627,3 +627,70 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   #attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #attendance-summary .metric-line:last-child { grid-column: 1 / -1; min-height: 88px; }
 }
+
+/* Catering: selección de grupos y necesidades. */
+#catering-counts .mini-metric {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 100px;
+  padding: 14px 10px;
+  border-color: #dce7dc;
+  background: #fffef9;
+  color: #647d70;
+  font-weight: 700;
+  text-align: center;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+#catering-counts .mini-metric strong { font: 700 30px/1.1 var(--sans); color: #355a4b; }
+#catering-counts .mini-metric[aria-pressed="true"],
+.catering-need-filter[aria-pressed="true"] {
+  border-color: #9ab7a1;
+  background: #eaf2e9;
+  box-shadow: inset 0 0 0 1px #bcd0bd;
+}
+#catering-counts .mini-metric:hover, .catering-need-filter:hover { border-color: #91ad99; }
+#catering-counts .mini-metric:focus-visible, .catering-need-filter:focus-visible {
+  outline: 3px solid #6d9d90;
+  outline-offset: 3px;
+}
+.catering-section-title, .catering-list-heading {
+  margin: 26px 0 12px;
+  color: #355a4b;
+  font: 700 13px/1.4 var(--sans);
+  letter-spacing: .03em;
+}
+.catering-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.catering-need-filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 86px;
+  padding: 12px;
+  border: 1px solid #e0e9df;
+  border-radius: 12px;
+  background: #fffef9;
+  color: #526e5f;
+  font: 600 13px/1.35 var(--sans);
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.catering-need-filter strong { color: #355a4b; font: 700 22px/1 var(--sans); }
+.catering-list { min-width: 0; }
+.catering-list .person-line { gap: 12px; align-items: flex-start; }
+.catering-list .person-line > * { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .catering-breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catering-list .person-line { flex-wrap: wrap; }
+}

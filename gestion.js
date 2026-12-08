@@ -91,6 +91,7 @@ async function request(path, payload) {
 }
 
 function openTab(name) {
+  if (name === 'catering') { cateringGroup = 'adulto'; cateringNeed = ''; renderCatering(); }
   for (const button of document.querySelectorAll('[data-tab]')) {
     if (button.dataset.tab === name) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -316,40 +317,89 @@ function renderTransport() {
     if (voteGroup(pending, vote).length) addVoteCard(pending, vote, true);
   }
 }
+let cateringGroup = 'adulto';
+let cateringNeed = '';
+const cateringOptions = ['Sin gluten','Lactosa','Menú vegetariano','Menú vegano','Otros'];
+
+// El texto libre de «Otros» puede contener comas o nombres de otras opciones.
+function cateringNeeds(guest) {
+  if (!hasNeeds(guest)) return [];
+  const text = String(guest.alergias).trim();
+  if (!text) return [];
+  const otherMarker = /(?:^|[,;\n]\s*)otros\s*:/i.exec(text);
+  const prefix = otherMarker ? text.slice(0,otherMarker.index) : text;
+  const parts = prefix.split(/[,;\n]+/).map(value => value.trim()).filter(Boolean);
+  const selected = new Set();
+  for (const part of parts) {
+    const known = cateringOptions.slice(0,4).find(option => normalize(option) === normalize(part));
+    selected.add(known || 'Otros');
+  }
+  if (otherMarker) selected.add('Otros');
+  return [...selected];
+}
+
 function renderCatering() {
   const confirmed = guests.filter(attending);
-  const counts = [
-    ['Adultos',confirmed.filter(g => category(g) === 'adulto').length],
-    ['Adolescentes',confirmed.filter(g => category(g) === 'adolescente').length],
-    ['Niños',confirmed.filter(g => category(g) === 'nino').length],
-    ['Necesidades especiales',confirmed.filter(hasNeeds).length]
+  const special = confirmed.filter(guest => cateringNeeds(guest).length > 0);
+  const choices = [
+    ['adulto','Adultos',confirmed.filter(g => category(g) === 'adulto').length],
+    ['adolescente','Adolescentes',confirmed.filter(g => category(g) === 'adolescente').length],
+    ['nino','Niños',confirmed.filter(g => category(g) === 'nino').length],
+    ['special','Necesidades especiales',special.length]
   ];
-  byId('catering-counts').replaceChildren(...counts.map(([label,count],index) => {
+  byId('catering-counts').replaceChildren(...choices.map(([key,label,count]) => {
     const item = element('button',undefined,'mini-metric');
     item.type = 'button';
+    item.setAttribute('aria-pressed',String(cateringGroup === key));
+    item.setAttribute('aria-controls','catering');
     item.append(element('strong',String(count)),element('span',label));
     item.addEventListener('click',() => {
-      const categories = ['adulto','adolescente','nino',''];
-      setFilters('yes','',index === 3 ? 'allergies' : '',categories[index]);
+      cateringGroup = key;
+      cateringNeed = '';
+      renderCatering();
+      byId('catering-counts').querySelectorAll('button')[choices.findIndex(choice => choice[0] === key)]?.focus();
     });
     return item;
   }));
-  const breakdown = new Map();
-  for (const guest of confirmed.filter(hasNeeds)) {
-    for (const part of String(guest.alergias).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean)) {
-      breakdown.set(part,(breakdown.get(part) || 0)+1);
-    }
-  }
   const container = byId('catering');
   container.replaceChildren();
-  if (breakdown.size) {
-    container.append(element('h3','Desglose'));
-    for (const [label,count] of breakdown) container.append(line(label,count));
-    container.append(element('h3','Personas y necesidades'));
-    for (const guest of confirmed.filter(hasNeeds)) container.append(personLine(guest,guest.alergias));
-  } else container.append(element('p','No hay necesidades alimentarias registradas.','empty'));
+  if (cateringGroup === 'special') {
+    container.append(element('h3','Desglose de necesidades especiales','catering-section-title'));
+    const breakdown = element('div',undefined,'catering-breakdown-grid');
+    for (const option of [...cateringOptions,'Varios']) {
+      const matchesNeed = guest => {
+        const needs = cateringNeeds(guest);
+        return option === 'Varios' ? needs.length > 1 : needs.includes(option);
+      };
+      const button = element('button',undefined,'catering-need-filter');
+      button.type = 'button';
+      button.setAttribute('aria-pressed',String(cateringNeed === option));
+      button.setAttribute('aria-controls','catering-people');
+      button.append(element('span',option),element('strong',String(special.filter(matchesNeed).length)));
+      button.addEventListener('click',() => {
+        cateringNeed = cateringNeed === option ? '' : option;
+        renderCatering();
+        [...byId('catering').querySelectorAll('.catering-need-filter')].find(item => item.firstChild.textContent === option)?.focus();
+      });
+      breakdown.append(button);
+    }
+    container.append(breakdown);
+  }
+  const people = cateringGroup === 'special' ? special.filter(guest => {
+    if (!cateringNeed) return true;
+    const needs = cateringNeeds(guest);
+    return cateringNeed === 'Varios' ? needs.length > 1 : needs.includes(cateringNeed);
+  }) : confirmed.filter(guest => category(guest) === cateringGroup);
+  const titles = {adulto:'Adultos',adolescente:'Adolescentes',nino:'Niños',special:'Personas con necesidades especiales'};
+  const title = cateringNeed ? cateringNeed + ' · ' + people.length : titles[cateringGroup] + ' · ' + people.length;
+  container.append(element('h3',title,'catering-list-heading'));
+  const list = element('div',undefined,'catering-list');
+  list.id = 'catering-people';
+  list.setAttribute('aria-live','polite');
+  for (const guest of people) list.append(personLine(guest,cateringNeeds(guest).length ? guest.alergias : ''));
+  if (!people.length) list.append(element('p','No hay personas en esta selección.','empty'));
+  container.append(list);
 }
-
 function renderFinance() {
   const confirmed = guests.filter(attending);
   const counts = {adulto:0,adolescente:0,nino:0,'sin asignar':0};
