@@ -306,7 +306,7 @@ function renderTransport() {
     const key = (historical ? 'historic:' : 'vote:')+(vote || 'none');
     container.append(transportCard(key,title,historical ? 'Respuestas anteriores · trayecto sin indicar' : 'Horarios de vuelta',group,note));
   };
-  for (const vote of ['A','B','C','']) addVoteCard(busGuests, vote);
+  for (const vote of ['A','B','C']) addVoteCard(busGuests, vote);
   for (const vote of ['A','B','C']) {
     if (voteGroup(pending, vote).length) addVoteCard(pending, vote, true);
   }
