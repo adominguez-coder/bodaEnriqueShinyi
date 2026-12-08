@@ -189,8 +189,12 @@ function renderSummary() {
   latest.replaceChildren(...guests.slice(-10).reverse().map(guest => {
     const button = element('button', undefined, 'person-line latest-response');
     button.type = 'button';
-    button.append(element('span', fullName(guest)), element('small', (guest.asistencia || 'Sin confirmar') + ' · Ver detalles ↗'));
-    button.setAttribute('aria-label', 'Ver respuesta de ' + fullName(guest));
+    const attendanceLabel = yes(guest.asistencia) ? 'Sí asiste' : no(guest.asistencia) ? 'No asiste' : 'Sin confirmar';
+    const badge = element('span', attendanceLabel, 'latest-attendance ' + (yes(guest.asistencia) ? 'is-attending' : no(guest.asistencia) ? 'is-declined' : 'is-pending'));
+    const action = element('span', 'Ver detalles', 'latest-action');
+    action.setAttribute('aria-hidden', 'true');
+    button.append(element('span', fullName(guest), 'latest-name'), badge, action);
+    button.setAttribute('aria-label', 'Ver detalles de ' + fullName(guest) + ', ' + attendanceLabel);
     button.addEventListener('click', () => showGuestDetails(guest));
     return button;
   }));

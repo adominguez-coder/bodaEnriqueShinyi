@@ -471,3 +471,24 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
 .guest-list-preview p { margin: 7px 0 0; }
 .guest-card[open] + .guest-list-preview { display: none; }
 .guest-table .guest-card.compact > summary::after { display: none; }
+/* Respuestas recientes: asistencia y detalle claramente separados. */
+.latest-response {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e6ece4;
+  border-radius: 9px;
+}
+.latest-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.latest-attendance { display: inline-flex; align-items: center; justify-content: center; padding: 5px 11px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.latest-attendance.is-attending { color: #355f4b; background: #eaf3e9; border-color: #cee0cf; }
+.latest-attendance.is-declined { color: #865158; background: #f9eded; border-color: #ead2d4; }
+.latest-attendance.is-pending { color: #5b6d68; background: #f0f3f0; border-color: #d7dfd9; }
+.latest-action { color: #416b58; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.latest-response:hover, .latest-response:focus-visible { background: #f0f6ef; }
+@media (max-width: 480px) {
+  .latest-response { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .latest-action { grid-column: 1 / -1; }
+}
