@@ -319,7 +319,9 @@ function choice(form, label, options, value) {
 
 function guestCard(guest, compact = false) {
   const card = element('details',undefined,compact ? 'guest-card compact' : 'guest-card');
-  card.append(element('summary',compact ? 'Ver' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar')));
+  const summary = element('summary',compact ? 'Ver' : fullName(guest)+' · '+(guest.asistencia || 'Sin confirmar'));
+  if (compact) summary.setAttribute('aria-label','Ver detalles de ' + fullName(guest));
+  card.append(summary);
   const content = element('div',undefined,'guest-content');
   const info = element('dl');
   for (const [label,value] of Object.entries({
@@ -362,6 +364,10 @@ function guestCard(guest, compact = false) {
 }
 
 function renderGuests() {
+  const selectedDetail = byId('detail-filter').value;
+  const detailColumn = selectedDetail === 'comments' ? {label:'Mensaje',key:'comentarios'} :
+    selectedDetail === 'songs' ? {label:'Canción',key:'cancion'} : {label:'Alimentación',key:'alergias'};
+  const visibleDetail = guest => detailColumn.key === 'alergias' ? guest.alergias : sharedValue(guest,detailColumn.key);
   const filtered = guests.filter(matches);
   const limit = byId('page-size').value === 'all' ? Math.max(filtered.length,1) : Number(byId('page-size').value);
   const pages = Math.max(1,Math.ceil(filtered.length / limit));
@@ -375,12 +381,12 @@ function renderGuests() {
     const table = element('table',undefined,'guest-table');
     const head = element('thead');
     const headings = element('tr');
-    for (const label of ['Invitado','Asistencia','Autobús','Alimentación','Cubierto','Detalle']) headings.append(element('th',label));
+    for (const label of ['Invitado','Asistencia','Autobús',detailColumn.label,'Cubierto','Detalle']) headings.append(element('th',label));
     head.append(headings);
     const body = element('tbody');
     for (const guest of current) {
       const row = element('tr');
-      for (const value of [fullName(guest),guest.asistencia || 'Sin confirmar',guest.autobus || 'Sin indicar',guest.alergias || '—',guest.cubierto || 'Sin asignar']) row.append(element('td',value));
+      for (const value of [fullName(guest),guest.asistencia || 'Sin confirmar',guest.autobus || 'Sin indicar',visibleDetail(guest) || '—',guest.cubierto || 'Sin asignar']) row.append(element('td',value));
       const detail = element('td');
       detail.append(guestCard(guest,true));
       row.append(detail);
@@ -389,7 +395,16 @@ function renderGuests() {
     table.append(head,body);
     tableWrap.append(table);
     const cards = element('div',undefined,'guest-cards-mobile');
-    cards.append(...current.map(guest => guestCard(guest)));
+    cards.append(...current.map(guest => {
+      const entry = element('div',undefined,'guest-mobile-entry');
+      entry.append(guestCard(guest));
+      if (selectedDetail === 'comments' || selectedDetail === 'songs') {
+        const preview = element('div',undefined,'guest-list-preview');
+        preview.append(element('strong',detailColumn.label),element('p',visibleDetail(guest) || '—'));
+        entry.append(preview);
+      }
+      return entry;
+    }));
     container.append(tableWrap,cards);
   } else {
     noData(container,guests.length ? 'Ninguna respuesta coincide con los filtros.' : 'Todavía no hay respuestas.');

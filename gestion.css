@@ -463,3 +463,11 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   .latest-response { min-height: 44px; }
   .person-line > *, .guest-dialog-header > div { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Contenido del filtro visible sin abrir la ficha del invitado. */
+.guest-table td { white-space: pre-wrap; }
+.guest-list-preview { margin: -5px 0 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow-wrap: anywhere; white-space: pre-wrap; }
+.guest-list-preview strong { color: var(--green); font-size: 12px; }
+.guest-list-preview p { margin: 7px 0 0; }
+.guest-card[open] + .guest-list-preview { display: none; }
+.guest-table .guest-card.compact > summary::after { display: none; }
