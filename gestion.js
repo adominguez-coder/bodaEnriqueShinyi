@@ -23,7 +23,7 @@ const busTrip = guest => {
   if (no(guest.autobus)) return 'no';
   return 'unspecified';
 };
-const busLabel = guest => ({ida:'Solo ida',vuelta:'Solo vuelta',ida_vuelta:'Ida y vuelta',no:'No',unknown:'S\u00ed, trayecto sin indicar',unspecified:'Sin indicar'})[busTrip(guest)];
+const busLabel = guest => no(guest.asistencia) ? 'N/A' : ({ida:'Solo ida',vuelta:'Solo vuelta',ida_vuelta:'Ida y vuelta',no:'No',unknown:'S\u00ed, trayecto sin indicar',unspecified:'Sin indicar'})[busTrip(guest)];
 const usingBus = guest => attending(guest) && ['ida','vuelta','ida_vuelta','unknown'].includes(busTrip(guest));
 const needsOutbound = guest => attending(guest) && ['ida','ida_vuelta'].includes(busTrip(guest));
 const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].includes(busTrip(guest));
@@ -173,7 +173,7 @@ function renderSummary() {
     ['Confirmados',confirmed.length,'yes','',''],
     ['No asistirán',guests.filter(g => no(g.asistencia)).length,'no','',''],
     ['Usarán autobús',guests.filter(usingBus).length,'yes','yes',''],
-    ['Sin autobús',confirmed.filter(g => no(g.autobus)).length,'yes','no',''],
+    ['Sin autobús',confirmed.filter(g => busTrip(g) === 'no').length,'yes','no',''],
     ['Necesidades alimentarias',confirmed.filter(hasNeeds).length,'yes','','allergies'],
     ['Canciones',guests.filter(g => String(g.cancion || '').trim()).length,'','','songs'],
     ['Mensajes',guests.filter(g => String(g.comentarios || '').trim()).length,'','','comments']
@@ -641,7 +641,7 @@ byId('export').addEventListener('click',() => {
   };
   const rows = [fields.map(([label]) => csvValue(label)).join(';')];
   for (const guest of guests.filter(matches)) rows.push(fields.map(([,key]) => {
-    const value = key === '__companion' ? companionNames(guest) : ['voto','cancion','comentarios'].includes(key) ? sharedValue(guest,key) : guest[key];
+    const value = ['autobus','trayectoAutobus'].includes(key) && no(guest.asistencia) ? 'N/A' : key === '__companion' ? companionNames(guest) : ['voto','cancion','comentarios'].includes(key) ? sharedValue(guest,key) : guest[key];
     return csvValue(value);
   }).join(';'));
   const url = URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
