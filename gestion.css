@@ -536,3 +536,16 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
 @media (max-width: 720px) {
   .transport-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Economía: controles compactos y coste total destacado. */
+.price-form { gap: 12px; margin-top: 20px; }
+.price-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.price-form .price-field label { font-size: 13px; }
+.price-control { grid-template-columns: 44px minmax(0, 84px) 44px; gap: 5px; flex: 0 0 182px; }
+.price-control input { padding-inline: 5px; font-weight: 700; }
+.price-form button[type="submit"] { justify-self: end; min-height: 44px; margin-top: 6px; padding: 11px 22px; background: var(--green); border-color: var(--green); color: #fff; }
+.price-form button[type="submit"]:hover { background: #29473a; border-color: #29473a; }
+.price-note { margin: 0 0 14px; font-size: 12px; }
+#finance-summary .finance-total { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; padding: 18px 20px; border: 1px solid #d1ded0; border-radius: 14px; background: #edf3ea; color: var(--green); font-weight: 700; }
+#finance-summary .finance-total strong { color: #315746; font: 700 clamp(25px, 3vw, 32px)/1.1 var(--sans); }
+@media (max-width: 380px) { .price-field { flex-wrap: wrap; } .price-form button[type="submit"] { width: 100%; } }

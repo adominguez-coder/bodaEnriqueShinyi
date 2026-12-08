@@ -27,7 +27,7 @@ const busLabel = guest => ({ida:'Solo ida',vuelta:'Solo vuelta',ida_vuelta:'Ida 
 const usingBus = guest => attending(guest) && ['ida','vuelta','ida_vuelta','unknown'].includes(busTrip(guest));
 const needsOutbound = guest => attending(guest) && ['ida','ida_vuelta'].includes(busTrip(guest));
 const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].includes(busTrip(guest));
-const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(value);
+const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:0}).format(value);
 let guests = [];
 // Group members share transport preference, song and message; legacy rows have no group.
 function companions(guest) {
@@ -321,7 +321,9 @@ function renderFinance() {
   const missing = keys.filter(key => counts[key] && prices[key] === null);
   const total = keys.reduce((sum,key) => sum + counts[key] * (prices[key] ?? 0),0);
   const partial = missing.length > 0 || counts['sin asignar'] > 0;
-  summary.append(line(partial ? 'Coste estimado (parcial)' : 'Coste estimado', money(total)));
+  const totalLine = line(partial ? 'Coste estimado (parcial)' : 'Coste estimado', money(total));
+  totalLine.classList.add('finance-total');
+  summary.append(totalLine);
   if (partial) {
     const labels = {adulto:'adulto',adolescente:'adolescente',nino:'niño'};
     const pending = [];
@@ -566,11 +568,16 @@ byId('next').addEventListener('click',() => { page++; renderGuests(); });
 
 try {
   const stored = JSON.parse(localStorage.getItem(priceKey) || '{}');
+  let hasFractionalPrices = false;
   for (const key of Object.keys(prices)) {
     const value = stored[key];
-    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000) prices[key] = value;
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000) {
+      if (!Number.isInteger(value)) hasFractionalPrices = true;
+      prices[key] = Math.round(value);
+    }
     byId('prices').elements[key].value = prices[key] === null ? '' : prices[key];
   }
+  byId('price-rounding-note').hidden = !hasFractionalPrices;
 } catch {}
 
 function currentPrices() {
@@ -578,7 +585,7 @@ function currentPrices() {
   for (const key of Object.keys(prices)) {
     const input = byId('prices').elements[key];
     const value = input.value === '' ? null : Number(input.value);
-    next[key] = value !== null && Number.isFinite(value) && value >= 0 && value <= 1000000 ? value : null;
+    next[key] = value !== null && Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : null;
   }
   return next;
 }
@@ -595,16 +602,18 @@ priceForm.querySelectorAll('[data-price-step]').forEach(button => {
     const input = button.closest('.price-control').querySelector('input');
     const current = input.value === '' ? 0 : Number(input.value);
     if (!Number.isFinite(current)) return;
-    const next = Math.min(1000000, Math.max(0, current + Number(button.dataset.priceStep)));
-    input.value = String(Number(next.toFixed(8)));
+    const next = Math.min(1000000, Math.max(0, Math.round(current) + Number(button.dataset.priceStep)));
+    input.value = String(next);
     input.dispatchEvent(new Event('input',{bubbles:true}));
   });
 });
 priceForm.addEventListener('submit',event => {
   event.preventDefault();
+  if (!priceForm.reportValidity()) return;
   const next = currentPrices();
   try {
     localStorage.setItem(priceKey,JSON.stringify(next));
+    byId('price-rounding-note').hidden = true;
     prices = next;
     renderFinance();
     message('Precios guardados en este navegador.');
