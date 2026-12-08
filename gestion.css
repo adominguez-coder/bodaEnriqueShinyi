@@ -493,3 +493,11 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   .latest-response { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .latest-action { grid-column: 1 / -1; }
 }
+
+/* Selector de vistas de transporte. */
+.transport-switch { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; padding: 5px; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255, 254, 249, .96); }
+.transport-switch button { min-height: 44px; padding: 8px 18px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; }
+.transport-switch button[aria-pressed="true"] { border-color: #ccd9ca; background: #e9f0e7; }
+.transport-switch button:hover { background: #f3f7f2; }
+.transport-switch button:focus-visible { outline: 3px solid #6d9d90; outline-offset: 2px; }
+@media (max-width: 480px) { .transport-switch { width: 100%; border-radius: 16px; } .transport-switch button { flex: 1 1 120px; padding-inline: 10px; } }

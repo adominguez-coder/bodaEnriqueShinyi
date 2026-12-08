@@ -214,52 +214,57 @@ function renderSummary() {
   noData(latest,'Todavía no hay respuestas.');
 }
 
+let transportView = 'trips';
+
+function setTransportView(view) {
+  transportView = view === 'votes' ? 'votes' : 'trips';
+  for (const button of document.querySelectorAll('[data-transport-view]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.transportView === transportView));
+  }
+  renderTransport();
+}
+
 function renderTransport() {
   const confirmed = guests.filter(attending);
   const busGuests = confirmed.filter(needsReturn);
   const pending = confirmed.filter(g => busTrip(g) === 'unknown');
   const container = byId('transport');
   container.replaceChildren();
-  const totals = element('article',undefined,'card');
-  totals.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'),line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
-  container.append(totals);
-  // El formulario de pareja comparte una única elección de horarios.
-  const uniqueVotes = list => {
-    const seen = new Set();
-    return list.filter(guest => {
-      const key = String(guest.grupoId || '').trim() || guest.submissionId || guest;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  };
-  const votes = element('article',undefined,'card');
-  const voters = uniqueVotes(busGuests);
-  votes.append(element('p','Horarios de vuelta','eyebrow'),element('h3','Votaciones'),element('p','Una votación por formulario, también en las confirmaciones de pareja.','empty'));
-  for (const vote of ['A','B','C']) {
-    votes.append(line('Opción '+vote+' · '+schedules[vote],voters.filter(g => sharedValue(g,'voto') === vote).length));
-  }
-  votes.append(line('Sin voto',voters.filter(g => !['A','B','C'].includes(sharedValue(g,'voto'))).length));
-  container.append(votes);
-  const historicVotes = uniqueVotes(pending).filter(g => ['A','B','C'].includes(sharedValue(g,'voto')));
-  if (historicVotes.length) {
-    const historic = element('article',undefined,'card');
-    historic.append(element('p','Respuestas anteriores','eyebrow'),element('h3','Votaciones históricas'),element('p','No se conoce el trayecto de estas respuestas; sus votos se muestran aparte.','empty'));
-    for (const vote of ['A','B','C']) {
-      historic.append(line('Opción '+vote+' · '+schedules[vote],historicVotes.filter(g => sharedValue(g,'voto') === vote).length));
+  if (transportView === 'trips') {
+    const totals = element('article',undefined,'card');
+    totals.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'),line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
+    container.append(totals);
+    const groups = [['ida','Solo ida'],['ida_vuelta','Ida y vuelta'],['vuelta','Solo vuelta']];
+    if (pending.length) groups.push(['unknown','Trayecto sin indicar']);
+    for (const [trip,title] of groups) {
+      const group = confirmed.filter(g => busTrip(g) === trip);
+      const card = element('article',undefined,'card');
+      card.append(element('p','Personas por trayecto','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
+      if (trip === 'unknown') card.append(element('p','Estas respuestas anteriores indican que usarán autobús, pero no especifican el trayecto.','empty'));
+      for (const guest of group) card.append(personLine(guest));
+      if (!group.length) card.append(element('p','No hay invitados en este trayecto.','empty'));
+      container.append(card);
     }
-    container.append(historic);
+    return;
   }
-  const groups = [['ida','Solo ida'],['vuelta','Solo vuelta'],['ida_vuelta','Ida y vuelta']];
-  if (pending.length) groups.push(['unknown','Trayecto sin indicar']);
-  for (const [trip,title] of groups) {
-    const group = confirmed.filter(g => busTrip(g) === trip);
+  // Las parejas comparten una respuesta, pero se muestran ambas personas.
+  const countForms = list => new Set(list.map(guest => String(guest.grupoId || '').trim() || guest.submissionId || guest)).size;
+  const voteGroup = (pool, vote) => pool.filter(g => vote ? sharedValue(g,'voto') === vote : !['A','B','C'].includes(sharedValue(g,'voto')));
+  const addVoteCard = (pool, vote, historical = false) => {
+    const group = voteGroup(pool, vote);
     const card = element('article',undefined,'card');
-    card.append(element('p','Personas por trayecto','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
-    if (trip === 'unknown') card.append(element('p','Estas respuestas anteriores indican que usarán autobús, pero no especifican el trayecto.','empty'));
+    const title = vote ? 'Opción '+vote+' · '+schedules[vote] : 'Sin voto';
+    const count = countForms(group);
+    const countLabel = vote ? (count === 1 ? 'voto' : 'votos') : (count === 1 ? 'formulario sin voto' : 'formularios sin voto');
+    card.append(element('p',historical ? 'Respuestas anteriores · trayecto sin indicar' : 'Horarios de vuelta','eyebrow'),element('h3',title),element('p',count+' '+countLabel+' · '+group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
+    if (historical) card.append(element('p','Estas respuestas no especifican si necesitan el trayecto de vuelta.','empty'));
     for (const guest of group) card.append(personLine(guest));
-    if (!group.length) card.append(element('p','No hay invitados en este trayecto.','empty'));
+    if (!group.length) card.append(element('p','No hay invitados en esta opción.','empty'));
     container.append(card);
+  };
+  for (const vote of ['A','B','C','']) addVoteCard(busGuests, vote);
+  for (const vote of ['A','B','C']) {
+    if (voteGroup(pending, vote).length) addVoteCard(pending, vote, true);
   }
 }
 
@@ -545,6 +550,9 @@ byId('refresh').addEventListener('click',async () => {
 
 for (const button of document.querySelectorAll('[data-tab]')) {
   button.addEventListener('click',() => openTab(button.dataset.tab));
+}
+for (const button of document.querySelectorAll('[data-transport-view]')) {
+  button.addEventListener('click',() => setTransportView(button.dataset.transportView));
 }
 for (const id of ['search','attendance-filter','bus-filter','detail-filter','vote-filter','stop-filter','cover-filter','page-size']) {
   byId(id).addEventListener('input',() => { page = 1; renderGuests(); });

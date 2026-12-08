@@ -50,6 +50,10 @@
       </section>
       <section data-panel="transporte" hidden>
         <div class="section-title"><div><p class="eyebrow">Autobús</p><h2>Transporte</h2><p>Consulta los trayectos y las preferencias de horarios de vuelta.</p></div></div>
+        <div class="transport-switch" role="group" aria-label="Vista de transporte">
+          <button type="button" data-transport-view="trips" aria-pressed="true" aria-controls="transport">Trayectos</button>
+          <button type="button" data-transport-view="votes" aria-pressed="false" aria-controls="transport">Votaciones de vuelta</button>
+        </div>
         <div id="transport" class="transport-grid"></div>
       </section>
       <section data-panel="catering" hidden>
