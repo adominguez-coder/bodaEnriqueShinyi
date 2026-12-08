@@ -24,3 +24,11 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Motivo: cambio de presentación acotado y revisión de varias vistas que requiere comprobar legibilidad y adaptación sin modificar datos reales.
 - Controles: revisión del diff y comprobación de integridad; la comprobación visual aislada se detalla en el resultado del encargo.
 - Cuota y consumo: no visibles; no se dispone de una medición independiente.
+
+## 8 de diciembre de 2026 - Sección de regalos
+
+- Alcance: actualizar los datos de regalo y añadir una opción desplegable con copia al portapapeles y texto cercano.
+- Modelo y razonamiento: la configuración efectiva del agente principal y del agente de desarrollo heredado no es visible; no se atribuye un modelo o nivel concreto.
+- Motivo: cambio acotado que requiere verificar la exactitud de los datos y la interacción accesible, incluidos escenarios en los que falle la copia.
+- Controles: comparación con los datos facilitados, comprobación del formato y dígitos de control, sintaxis y pruebas aisladas de copia y errores; no se ha verificado la titularidad ni efectuado una prueba visual en navegador.
+- Cuota y consumo: no visibles; no se dispone de una medición independiente.

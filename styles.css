@@ -197,7 +197,18 @@ form .button { margin-top:15px; justify-self:start; }
 #result:empty { display:none; }
 [hidden] { display:none!important; }
 .gift { max-width:540px; text-align:center; }
-.gift code { color:var(--clay); font:500 22px var(--serif); letter-spacing:.16em; }
+.gift-details { margin-top: 24px; }
+.gift-toggle, .gift-copy { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 24px; border: 1px solid #aebfb0; border-radius: 30px; background: transparent; color: var(--moss); font: 600 .85rem/1.3 'DM Sans', system-ui, sans-serif; cursor: pointer; }
+.gift-toggle { list-style: none; }
+.gift-toggle::-webkit-details-marker { display: none; }
+.gift-toggle:hover, .gift-copy:hover { background: #eaf0e9; }
+.gift-details[open] .gift-toggle { background: #eaf0e9; }
+.gift-account { margin: 20px auto 0; padding: 22px 18px; border: 1px solid #d5ded2; border-radius: 14px; background: #f5f8f2; }
+.gift-account-label { display: block; margin-bottom: 8px; color: #526e60; font-size: .73rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.gift code { display: block; color: var(--ink); font: 600 clamp(18px, 4.5vw, 22px)/1.5 var(--serif); letter-spacing: .04em; overflow-wrap: anywhere; }
+.gift-copy { margin-top: 14px; background: #fffdf8; }
+.gift-copy-status { margin: 8px 0 0; color: #526e60; font-size: .83rem; }
+.gift-copy-status:empty { display: none; }
 footer { text-align:center; border-top:1px solid var(--rule); padding:25px; font:500 32px var(--serif); }
 footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 @media(max-width:720px) {

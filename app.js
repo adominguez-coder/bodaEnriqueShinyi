@@ -183,3 +183,36 @@ form.addEventListener('submit', async event => {
     clearTimeout(timeout);
   }
 });
+
+// El número permanece seleccionable si el navegador no permite copiarlo.
+const giftCopyButton = document.querySelector('#copy-gift-iban');
+const giftIban = document.querySelector('#gift-iban');
+const giftCopyStatus = document.querySelector('#gift-copy-status');
+if (giftCopyButton && giftIban && giftCopyStatus) {
+  giftCopyButton.hidden = false;
+  giftCopyButton.addEventListener('click', async () => {
+    const account = giftIban.textContent.replace(/\s/g, '');
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(account);
+        copied = true;
+      } catch { /* Probar el método alternativo. */ }
+    }
+    if (!copied) {
+      const helper = document.createElement('textarea');
+      helper.value = account;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      document.body.appendChild(helper);
+      helper.select();
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
+      helper.remove();
+      giftCopyButton.focus();
+    }
+    giftCopyStatus.textContent = copied
+      ? 'Número de cuenta copiado.'
+      : 'No se ha podido copiar. Puedes seleccionar el número y copiarlo manualmente.';
+  });
+}

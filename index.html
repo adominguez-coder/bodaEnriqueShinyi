@@ -113,6 +113,18 @@
 <div id="vote-wrap" hidden><label for="vote">¿Qué horarios de vuelta prefieres?</label><select id="vote" name="vote"><option value="">Elige tu preferencia</option><option value="A">A · 02:30 y 06:00</option><option value="B">B · 01:30, 03:30 y 06:00</option><option value="C">C · 03:00 y 06:00</option></select><label for="stop">Parada preferida (opcional)</label><input id="stop" name="stop" maxlength="160"></div>
 <label for="song">¿Qué canción te gustaría bailar? (opcional)</label><input id="song" name="song" maxlength="160">
 </fieldset><label for="comments">¿Quieres contarnos algo? (opcional)</label><textarea id="comments" name="comments" maxlength="500"></textarea><button class="button" type="submit">Enviar respuesta <span aria-hidden="true">↗</span></button><p id="result" role="status"></p></form></div></section>
-<section class="section narrow gift"><h2>Un detalle</h2><p>Compartir este día con vosotros es nuestro mejor regalo. Si os apetece tener un detalle, esta es nuestra cuenta.</p><code>XXXX</code></section></main>
+<section class="section narrow gift">
+  <h2>Un detalle</h2>
+  <p>Compartir este día con vosotros es nuestro mejor regalo. Si además queréis tener un detalle con nosotros, lo recibiremos con mucha ilusión. Gracias por formar parte de nuestra historia.</p>
+  <details class="gift-details">
+    <summary class="gift-toggle">Mostrar datos</summary>
+    <div class="gift-account">
+      <span class="gift-account-label">Número de cuenta</span>
+      <code id="gift-iban">ES87 1465 0100 9317 7058 5247</code>
+      <button class="gift-copy" id="copy-gift-iban" type="button" hidden>Copiar número de cuenta</button>
+      <p class="gift-copy-status" id="gift-copy-status" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+</section></main>
 <a class="back-to-top" href="#top" aria-label="Volver arriba" title="Volver arriba"><span aria-hidden="true">&#8593;</span></a>
 <footer>Enrique <i>&amp;</i> Shinyi <small>8 · 05 · 2027</small></footer></body></html>
