@@ -21,7 +21,7 @@ button, input, textarea, select { font: inherit; }
 .skip { position: fixed; top: -100px; z-index: 11; background: white; }
 .skip:focus { top: 0; }
 header { height: 74px; padding: 0 max(6vw,22px); display:flex; align-items:center; justify-content:space-between; border-bottom: 1px solid var(--rule); }
-.monogram { position: fixed; z-index: 10; top: 13px; left: max(6vw,22px); font: 500 34px/1.3 var(--serif); text-decoration:none; letter-spacing:-.08em; background: var(--paper); border-radius: 8px; padding: 1px 6px; margin-left: -6px; }
+.monogram { font: 500 34px/1.3 var(--serif); text-decoration:none; letter-spacing:-.08em; }
 .monogram i, h1 i, footer i { color:var(--clay); font-weight:400; }
 nav { display:flex; align-items:center; gap:clamp(16px,3vw,48px); font-size:.86rem; margin-left:auto; }
 nav a { text-decoration:none; }
@@ -203,7 +203,7 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
 @media(max-width:720px) {
 
   header { height:64px; }
-  .monogram { top: 9px; }
+
   .hero { padding: 42px 22px 48px; }
   .hero-content { min-height: 0; grid-template-columns: 1fr; gap: 30px; }
   .invitation { padding: 12px 0 0; }
@@ -345,3 +345,30 @@ footer small { display:block; font:11px/2 system-ui; letter-spacing:.18em; }
   .faq-answer { padding-right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .faq-icon { transition: none; } }
+/* Un acceso discreto para volver al inicio. */
+.back-to-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #b5c5b8;
+  border-radius: 50%;
+  background: rgba(250, 248, 241, .96);
+  color: #355a4b;
+  box-shadow: 0 3px 12px rgba(35, 57, 48, .1);
+  font: 400 22px/1 system-ui, sans-serif;
+  text-decoration: none;
+}
+.back-to-top[hidden] { display: none; }
+.back-to-top:hover { background: #eaf0e9; }
+.back-to-top:focus-visible { outline: 3px solid #799e8b; outline-offset: 3px; }
+@supports selector(body:has(:focus)) {
+  body:has(input:focus, textarea:focus, select:focus) .back-to-top {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

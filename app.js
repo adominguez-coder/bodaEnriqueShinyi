@@ -1,4 +1,11 @@
 'use strict';
+const backToTopLink = document.querySelector('.back-to-top');
+if (backToTopLink) {
+  const updateBackToTop = () => { backToTopLink.hidden = window.scrollY < 320; };
+  updateBackToTop();
+  window.addEventListener('scroll', updateBackToTop, { passive: true });
+}
+
 
 const ceremony = Date.parse('2027-05-08T18:00:00+02:00');
 const clock = document.querySelector('#countdown');
