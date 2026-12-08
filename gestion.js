@@ -401,6 +401,8 @@ function renderCatering() {
   if (!people.length) list.append(element('p','No hay personas en esta selección.','empty'));
   container.append(list);
 }
+let financePage = 1;
+
 function renderFinance() {
   const confirmed = guests.filter(attending);
   const counts = {adulto:0,adolescente:0,nino:0,'sin asignar':0};
@@ -435,15 +437,71 @@ function renderFinance() {
     if (counts['sin asignar']) pending.push('faltan ' + counts['sin asignar'] + ' cubierto(s) por asignar');
     summary.append(element('p','Estimación parcial. ' + pending.join('; ') + '.','empty'));
   }
+  renderFinanceGuests(confirmed);
+}
+
+function renderFinanceGuests(confirmed) {
   const list = byId('finance-guests');
   list.replaceChildren();
-  for (const [key,label] of [['adulto','Adultos'],['adolescente','Adolescentes'],['nino','Niños'],['sin asignar','Sin asignar']]) {
-    const group = confirmed.filter(guest => category(guest) === key);
-    if (!group.length) continue;
-    const heading = element('h3',label+' · '+group.length);
-    list.append(heading,...group.map(guest => personLine(guest,guest.alergias || '')));
+  if (!confirmed.length) {
+    list.append(element('p','Todavía no hay asistentes confirmados.','empty'));
+    return;
   }
-  noData(list,'Todavía no hay asistentes confirmados.');
+  const order = {adulto:0,adolescente:1,nino:2,'sin asignar':3};
+  const labels = {adulto:'Adulto',adolescente:'Adolescente',nino:'Niño','sin asignar':'Sin asignar'};
+  const people = [...confirmed].sort((a,b) => order[category(a)] - order[category(b)] || fullName(a).localeCompare(fullName(b),'es',{sensitivity:'base'}));
+  const pages = Math.ceil(people.length / 10);
+  financePage = Math.max(1,Math.min(financePage,pages));
+
+  const wrap = element('div',undefined,'finance-table-wrap');
+  const table = element('table',undefined,'finance-list-table');
+  const head = element('thead');
+  const headings = element('tr');
+  for (const label of ['Invitado','Tipo de cubierto','Importe aplicado']) {
+    const cell = element('th',label);
+    cell.scope = 'col';
+    headings.append(cell);
+  }
+  head.append(headings);
+  const body = element('tbody');
+  for (const guest of people.slice((financePage - 1) * 10,financePage * 10)) {
+    const key = category(guest);
+    const row = element('tr');
+    const name = element('td',fullName(guest),'finance-list-name');
+    const type = element('td',undefined,'finance-list-type');
+    type.append(element('span',labels[key] || 'Sin asignar','finance-list-badge'));
+    const price = key !== 'sin asignar' ? prices[key] : null;
+    const amount = element('td',price === null || price === undefined ? 'Sin definir' : money(price),'finance-list-amount');
+    row.append(name,type,amount);
+    body.append(row);
+  }
+  table.append(head,body);
+  wrap.append(table);
+  list.append(wrap);
+
+  const nav = element('nav',undefined,'finance-list-pagination');
+  nav.setAttribute('aria-label','Páginas del listado de cubiertos');
+  const previous = element('button','Anterior','finance-page-button');
+  previous.type = 'button';
+  previous.disabled = financePage === 1;
+  const info = element('span','Página '+financePage+' de '+pages,'finance-page-info');
+  info.setAttribute('aria-live','polite');
+  info.tabIndex = -1;
+  const next = element('button','Siguiente','finance-page-button');
+  next.type = 'button';
+  next.disabled = financePage === pages;
+  const changePage = offset => {
+    financePage += offset;
+    renderFinanceGuests(guests.filter(attending));
+    const buttons = byId('finance-guests').querySelectorAll('.finance-page-button');
+    const target = buttons[offset > 0 ? 1 : 0];
+    if (target && !target.disabled) target.focus();
+    else byId('finance-guests').querySelector('.finance-page-info')?.focus();
+  };
+  previous.addEventListener('click',() => changePage(-1));
+  next.addEventListener('click',() => changePage(1));
+  nav.append(previous,info,next);
+  list.append(nav);
 }
 
 function matches(guest) {

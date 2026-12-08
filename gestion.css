@@ -717,3 +717,32 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
   .provider-count-field input { flex-basis: 72px; width: 72px; }
   .finance-cost-tile strong { font-size: 18px; }
 }
+
+/* Economía: listado compacto y adaptable de cubiertos. */
+.finance-table-wrap { width: 100%; min-width: 0; }
+.finance-list-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.finance-list-table th, .finance-list-table td { border-bottom: 1px solid #e8eee6; padding: 12px 10px; vertical-align: middle; }
+.finance-list-table th { color: #647d70; font: 700 11px/1.35 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.finance-list-table th:first-child, .finance-list-name { width: 56%; text-align: left; }
+.finance-list-table th:nth-child(2), .finance-list-type { width: 24%; text-align: center; }
+.finance-list-table th:last-child, .finance-list-amount { width: 20%; text-align: right; }
+.finance-list-name { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+.finance-list-type { overflow-wrap: anywhere; }
+.finance-list-badge { display: inline-block; max-width: 100%; padding: 4px 11px; border: 1px solid #d3e2d3; border-radius: 999px; background: #edf4eb; color: #456b55; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.finance-list-amount { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.finance-list-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+.finance-page-button { min-height: 44px; padding: 9px 16px; border: 1px solid #bed2c2; border-radius: 999px; background: #fffef9; color: var(--green); font-size: 12px; font-weight: 700; }
+.finance-page-button:hover:not(:disabled) { background: #eef5ed; border-color: #87aa93; }
+.finance-page-button:disabled { opacity: .48; cursor: default; }
+.finance-page-info { color: var(--muted); font-size: 12px; font-weight: 700; }
+@media (max-width: 600px) {
+  .finance-list-table th, .finance-list-table td { padding: 11px 5px; }
+  .finance-list-table th { font-size: 10px; letter-spacing: 0; }
+  .finance-list-table th:first-child, .finance-list-name { width: 40%; }
+  .finance-list-table th:nth-child(2), .finance-list-type { width: 32%; }
+  .finance-list-table th:last-child, .finance-list-amount { width: 28%; }
+  .finance-list-name, .finance-list-amount { font-size: 12px; }
+  .finance-list-badge { padding: 4px 6px; font-size: 10px; }
+  .finance-list-pagination { justify-content: center; gap: 8px; }
+  .finance-page-button { padding-inline: 12px; }
+}
