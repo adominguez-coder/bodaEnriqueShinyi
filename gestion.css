@@ -549,3 +549,30 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
 #finance-summary .finance-total { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; padding: 18px 20px; border: 1px solid #d1ded0; border-radius: 14px; background: #edf3ea; color: var(--green); font-weight: 700; }
 #finance-summary .finance-total strong { color: #315746; font: 700 clamp(25px, 3vw, 32px)/1.1 var(--sans); }
 @media (max-width: 380px) { .price-field { flex-wrap: wrap; } .price-form button[type="submit"] { width: 100%; } }
+
+/* Tarjetas y paginación de transporte. */
+.transport-card { min-width: 0; }
+.transport-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.transport-card-heading { min-width: 0; }
+.transport-card-heading h3 { margin: 0; overflow-wrap: anywhere; }
+.transport-count {
+  display: flex; flex: 0 0 auto; min-width: 68px; min-height: 64px;
+  flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 8px; border: 1px solid #d2e0d1; border-radius: 14px;
+  background: #edf4eb; color: #355a4b; text-align: center;
+}
+.transport-count strong { font: 700 25px/1 var(--sans); }
+.transport-count span { color: #526e5f; font-size: 10px; font-weight: 700; }
+.transport-pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0 8px; }
+.transport-page-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; min-height: 40px; padding: 0; border: 1px solid #d7e3d8;
+  border-radius: 50%; background: #fffef9; color: #385648; font: 600 19px/1 var(--sans);
+}
+.transport-page-button:hover:not(:disabled) { background: #edf4eb; border-color: #9db7a5; }
+.transport-page-button:focus-visible { outline: 3px solid #769e94; outline-offset: 2px; }
+.transport-page-range { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.transport-person-list { min-width: 0; margin-top: 16px; }
+.transport-person-list .person-line { gap: 8px; overflow-wrap: anywhere; }
+@media (min-width: 1000px) { .transport-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .transport-page-button { width: 44px; min-height: 44px; } }

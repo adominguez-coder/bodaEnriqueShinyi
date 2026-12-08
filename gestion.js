@@ -224,6 +224,59 @@ function setTransportView(view) {
   renderTransport();
 }
 
+const transportPages = new Map();
+const transportPageSize = 10;
+
+function transportCard(key, title, eyebrow, group, note = '') {
+  const card = element('article',undefined,'card transport-card');
+  const header = element('div',undefined,'transport-card-header');
+  const heading = element('div',undefined,'transport-card-heading');
+  heading.append(element('p',eyebrow,'eyebrow'),element('h3',title));
+  const badge = element('div',undefined,'transport-count');
+  badge.append(element('strong',String(group.length)),element('span',group.length === 1 ? 'persona' : 'personas'));
+  header.append(heading,badge);
+  card.append(header);
+  if (note) card.append(element('p',note,'empty'));
+
+  const maxPage = Math.max(1,Math.ceil(group.length / transportPageSize));
+  const currentPage = Math.max(1,Math.min(transportPages.get(key) || 1,maxPage));
+  transportPages.set(key,currentPage);
+  const start = (currentPage - 1) * transportPageSize;
+  if (group.length > transportPageSize) {
+    const pagination = element('nav',undefined,'transport-pagination');
+    pagination.setAttribute('aria-label','Páginas de '+title);
+    const previous = element('button','‹','transport-page-button');
+    previous.type = 'button';
+    previous.setAttribute('aria-label','Página anterior de '+title);
+    previous.disabled = currentPage === 1;
+    const range = element('span',(start + 1)+'–'+Math.min(start + transportPageSize,group.length)+' de '+group.length,'transport-page-range');
+    range.setAttribute('aria-live','polite');
+    range.tabIndex = -1;
+    const next = element('button','›','transport-page-button');
+    next.type = 'button';
+    next.setAttribute('aria-label','Página siguiente de '+title);
+    next.disabled = currentPage === maxPage;
+    const changePage = (offset, direction) => {
+      transportPages.set(key,currentPage + offset);
+      const updatedCard = transportCard(key,title,eyebrow,group,note);
+      card.replaceWith(updatedCard);
+      const buttons = updatedCard.querySelectorAll('.transport-page-button');
+      const focusTarget = buttons[direction === 'next' ? 1 : 0];
+      if (focusTarget && !focusTarget.disabled) focusTarget.focus();
+      else updatedCard.querySelector('.transport-page-range')?.focus();
+    };
+    previous.addEventListener('click',() => changePage(-1,'previous'));
+    next.addEventListener('click',() => changePage(1,'next'));
+    pagination.append(previous,range,next);
+    card.append(pagination);
+  }
+  const people = element('div',undefined,'transport-person-list');
+  for (const guest of group.slice(start,start + transportPageSize)) people.append(personLine(guest));
+  if (!group.length) people.append(element('p','No hay invitados en esta opción.','empty'));
+  card.append(people);
+  return card;
+}
+
 function renderTransport() {
   const confirmed = guests.filter(attending);
   const busGuests = confirmed.filter(needsReturn);
@@ -231,23 +284,12 @@ function renderTransport() {
   const container = byId('transport');
   container.replaceChildren();
   if (transportView === 'trips') {
-    const totals = element('article',undefined,'transport-overview');
-    const heading = element('div',undefined,'transport-overview-heading');
-    heading.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'));
-    const metrics = element('div',undefined,'transport-overview-metrics');
-    metrics.append(line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
-    totals.append(heading,metrics);
-    container.append(totals);
     const groups = [['ida','Solo ida'],['ida_vuelta','Ida y vuelta'],['vuelta','Solo vuelta']];
     if (pending.length) groups.push(['unknown','Trayecto sin indicar']);
     for (const [trip,title] of groups) {
       const group = confirmed.filter(g => busTrip(g) === trip);
-      const card = element('article',undefined,'card');
-      card.append(element('p','Personas por trayecto','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
-      if (trip === 'unknown') card.append(element('p','Estas respuestas anteriores indican que usarán autobús, pero no especifican el trayecto.','empty'));
-      for (const guest of group) card.append(personLine(guest));
-      if (!group.length) card.append(element('p','No hay invitados en este trayecto.','empty'));
-      container.append(card);
+      const note = trip === 'unknown' ? 'Estas respuestas anteriores indican que usarán autobús, pero no especifican el trayecto.' : '';
+      container.append(transportCard('trip:'+trip,title,'Personas por trayecto',group,note));
     }
     return;
   }
@@ -256,22 +298,19 @@ function renderTransport() {
   const voteGroup = (pool, vote) => pool.filter(g => vote ? sharedValue(g,'voto') === vote : !['A','B','C'].includes(sharedValue(g,'voto')));
   const addVoteCard = (pool, vote, historical = false) => {
     const group = voteGroup(pool, vote);
-    const card = element('article',undefined,'card');
     const title = vote ? 'Opción '+vote+' · '+schedules[vote] : 'Sin voto';
     const count = countForms(group);
     const countLabel = vote ? (count === 1 ? 'voto' : 'votos') : (count === 1 ? 'formulario sin voto' : 'formularios sin voto');
-    card.append(element('p',historical ? 'Respuestas anteriores · trayecto sin indicar' : 'Horarios de vuelta','eyebrow'),element('h3',title),element('p',count+' '+countLabel+' · '+group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
-    if (historical) card.append(element('p','Estas respuestas no especifican si necesitan el trayecto de vuelta.','empty'));
-    for (const guest of group) card.append(personLine(guest));
-    if (!group.length) card.append(element('p','No hay invitados en esta opción.','empty'));
-    container.append(card);
+    const historyNote = historical ? ' Estas respuestas no especifican si necesitan el trayecto de vuelta.' : '';
+    const note = count+' '+countLabel+'.'+historyNote;
+    const key = (historical ? 'historic:' : 'vote:')+(vote || 'none');
+    container.append(transportCard(key,title,historical ? 'Respuestas anteriores · trayecto sin indicar' : 'Horarios de vuelta',group,note));
   };
   for (const vote of ['A','B','C','']) addVoteCard(busGuests, vote);
   for (const vote of ['A','B','C']) {
     if (voteGroup(pending, vote).length) addVoteCard(pending, vote, true);
   }
 }
-
 function renderCatering() {
   const confirmed = guests.filter(attending);
   const counts = [
