@@ -45,3 +45,9 @@ El archivo google-apps-script.gs es la API de la hoja de Enrique y Shinyi. Node 
 El script serializa operaciones, comprueba el identificador de envío para evitar duplicados, escapa valores interpretables como fórmulas y devuelve las respuestas únicamente al servidor. El servidor mantiene las comprobaciones de sesión del panel.
 
 Comprueba el funcionamiento con una respuesta de prueba identificable y un reintento con el mismo identificador. Verifica una sola fila en Invitados y la lectura en gestión. Después, elimina únicamente la fila de prueba identificada.
+
+## Confirmaciones de pareja
+
+La escritura de parejas mediante Apps Script permanece desactivada por defecto. El servidor rechaza la respuesta conjunta antes de llamar al script si falta la configuracion; las respuestas individuales no cambian.
+
+Solo despues de comprobar que el proyecto de Apps Script realmente desplegado implementa de forma compatible la accion atomica addGuests con la version couple-v1, y de verificar la lectura y los reintentos sobre una hoja de prueba, configurar APPS_SCRIPT_COUPLES_READY=true en el entorno privado de Node y reiniciar el servidor. No habilitar esta variable si se desconoce el codigo desplegado. La columna O de Invitados contiene grupoId, compartido por ambas filas.

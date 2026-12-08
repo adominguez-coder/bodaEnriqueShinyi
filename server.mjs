@@ -69,9 +69,15 @@ function guest(data) {
   const bus = data.asistira && data.usaraAutobus;
   const voto = bus ? clean(data,'voto',1) : '';
   if (!['','A','B','C'].includes(voto)) fail(400,'Voto incorrecto.');
+  let pareja;
+  if (data.pareja !== undefined && data.pareja !== null) {
+    if (!data.asistira || typeof data.pareja !== 'object' || Array.isArray(data.pareja)) fail(400,'Revisa los datos de la pareja.');
+    pareja = {nombre:clean(data.pareja,'nombre',120,true), apellidos:clean(data.pareja,'apellidos',160,true),
+      alergias:clean(data.pareja,'alergias',500)};
+  }
   return {nombre,apellidos,submissionId,fechaCliente,asistencia:data.asistira?'Sí':'No',autobus:bus?'Sí':'No',
     alergias:data.asistira?clean(data,'alergias',500):'',parada:bus?clean(data,'parada',200):'',
-    cancion:clean(data,'cancion',250),comentarios:clean(data,'comentarios',1500),voto,estado:'Pendiente',cubierto:data.asistira?'Adulto':''};
+    cancion:clean(data,'cancion',250),comentarios:clean(data,'comentarios',1500),voto,estado:'Pendiente',cubierto:data.asistira?'Adulto':'',pareja};
 }
 function session(req) {
   const value = (req.headers.cookie || '').split('; ').find(x => x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
@@ -141,6 +147,7 @@ async function handle(req,res) {
 export const server = http.createServer({requestTimeout:30000,headersTimeout:15000},(req,res) => {
   handle(req,res).catch(err => {
     res.statusCode = err.status || 503;
-    json(res,{ok:false,error:err.status ? err.message : 'No se ha podido contactar con la hoja de invitados.'});
+    json(res,{ok:false,error:err.status ? err.message : 'No se ha podido contactar con la hoja de invitados.',
+      ...(err.code === 'couple_not_ready' ? {code:err.code} : {})});
   });
 }).listen(port,host,() => console.log('Servidor de la boda disponible en '+origin));

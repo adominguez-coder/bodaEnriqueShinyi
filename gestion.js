@@ -18,6 +18,17 @@ const attending = guest => yes(guest.asistencia);
 const usingBus = guest => attending(guest) && yes(guest.autobus);
 const money = value => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(value);
 let guests = [];
+// Group members share transport preference, song and message; legacy rows have no group.
+function companions(guest) {
+  const group = String(guest.grupoId || '').trim();
+  return group ? guests.filter(person => person !== guest && String(person.grupoId || '').trim() === group) : [];
+}
+function sharedValue(guest, key) {
+  return guest[key] || companions(guest).map(person => person[key]).find(Boolean) || '';
+}
+function companionNames(guest) {
+  return companions(guest).map(fullName).join(', ');
+}
 let page = 1;
 let prices = {adulto:null,adolescente:null,nino:null};
 
@@ -105,20 +116,22 @@ function showGuestDetails(guest) {
   const dialog = byId('guest-dialog');
   byId('guest-dialog-title').textContent = fullName(guest);
   const fields = [
+    ['Confirmación conjunta con', companionNames(guest)],
     ['Nombre', guest.nombre],
     ['Apellidos', guest.apellidos],
     ['Asistencia', guest.asistencia],
     ['Alergias o necesidades alimentarias', guest.alergias],
     ['Autobús', guest.autobus],
     ['Parada preferida', guest.parada],
-    ['Preferencia de vuelta', guest.voto ? (schedules[guest.voto] ? 'Opción ' + guest.voto + ' · ' + schedules[guest.voto] : guest.voto) : ''],
-    ['Canción', guest.cancion],
-    ['Comentarios', guest.comentarios],
+    ['Preferencia de vuelta', sharedValue(guest, 'voto') ? (schedules[sharedValue(guest, 'voto')] ? 'Opción ' + sharedValue(guest, 'voto') + ' · ' + schedules[sharedValue(guest, 'voto')] : sharedValue(guest, 'voto')) : ''],
+    ['Canción', sharedValue(guest, 'cancion')],
+    ['Comentarios', sharedValue(guest, 'comentarios')],
     ['Fecha de respuesta', guest.fechaCliente]
   ];
   const details = byId('guest-dialog-details');
   details.replaceChildren();
   for (const [label, value] of fields) {
+    if (label === 'Confirmación conjunta con' && !value) continue;
     details.append(element('dt', label), element('dd', value || 'No indicado'));
   }
   dialog.showModal();
@@ -145,7 +158,7 @@ function category(guest) {
 function renderSummary() {
   const confirmed = guests.filter(attending);
   const items = [
-    ['Respuestas',guests.length,'','',''],
+    ['Personas registradas',guests.length,'','',''],
     ['Confirmados',confirmed.length,'yes','',''],
     ['No asistirán',guests.filter(g => no(g.asistencia)).length,'no','',''],
     ['Usarán autobús',guests.filter(usingBus).length,'yes','yes',''],
@@ -189,7 +202,7 @@ function renderTransport() {
   const container = byId('transport');
   container.replaceChildren();
   for (const [vote,title] of [['A','Opción A · '+schedules.A],['B','Opción B · '+schedules.B],['C','Opción C · '+schedules.C],['','Sin voto']]) {
-    const group = busGuests.filter(g => vote ? g.voto === vote : !['A','B','C'].includes(g.voto));
+    const group = busGuests.filter(g => vote ? sharedValue(g,'voto') === vote : !['A','B','C'].includes(sharedValue(g,'voto')));
     const card = element('article',undefined,'card');
     card.append(element('p','Autobús','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
     for (const guest of group) card.append(personLine(guest,guest.parada || ''));
@@ -272,8 +285,9 @@ function matches(guest) {
   if (bus === 'other' && (yes(guest.autobus) || no(guest.autobus))) return false;
   const vote = byId('vote-filter').value;
   if (vote && !usingBus(guest)) return false;
-  if (vote === 'none' && ['A','B','C'].includes(guest.voto)) return false;
-  if (vote && vote !== 'none' && guest.voto !== vote) return false;
+  const selectedVote = sharedValue(guest,'voto');
+  if (vote === 'none' && ['A','B','C'].includes(selectedVote)) return false;
+  if (vote && vote !== 'none' && selectedVote !== vote) return false;
   const stop = normalize(byId('stop-filter').value);
   if (stop && !normalize(guest.parada).includes(stop)) return false;
   const cover = byId('cover-filter').value;
@@ -301,9 +315,10 @@ function guestCard(guest, compact = false) {
   const content = element('div',undefined,'guest-content');
   const info = element('dl');
   for (const [label,value] of Object.entries({
+    'Confirmación conjunta con':companionNames(guest),
     'Asistencia':guest.asistencia, 'Alergias o necesidades':guest.alergias, 'Autobús':guest.autobus,
-    'Parada':guest.parada, 'Preferencia de vuelta':schedules[guest.voto] || guest.voto,
-    'Canción':guest.cancion, 'Comentarios':guest.comentarios,
+    'Parada':guest.parada, 'Preferencia de vuelta':schedules[sharedValue(guest,'voto')] || sharedValue(guest,'voto'),
+    'Canción':sharedValue(guest,'cancion'), 'Comentarios':sharedValue(guest,'comentarios'),
     'Cubierto':guest.cubierto, 'Fecha de respuesta':guest.fechaCliente
   })) {
     if (value) info.append(element('dt',label),element('dd',value));
@@ -343,7 +358,7 @@ function renderGuests() {
   const limit = byId('page-size').value === 'all' ? Math.max(filtered.length,1) : Number(byId('page-size').value);
   const pages = Math.max(1,Math.ceil(filtered.length / limit));
   page = Math.min(page,pages);
-  byId('list-count').textContent = filtered.length+' respuestas encontradas';
+  byId('list-count').textContent = filtered.length+' '+(filtered.length === 1 ? 'persona encontrada' : 'personas encontradas');
   const container = byId('guests');
   const current = filtered.slice((page-1)*limit,page*limit);
   container.replaceChildren();
@@ -497,14 +512,17 @@ byId('copy-catering').addEventListener('click',async () => {
 });
 
 byId('export').addEventListener('click',() => {
-  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
+  const fields = [['Nombre','nombre'],['Apellidos','apellidos'],['Pareja','__companion'],['Asistencia','asistencia'],['Alergias','alergias'],['Autobús','autobus'],['Parada','parada'],['Voto','voto'],['Canción','cancion'],['Comentarios','comentarios'],['Cubierto','cubierto'],['Fecha','fechaCliente']];
   const csvValue = value => {
     let text = String(value || '');
     if (/^\s*[=+\-@\t\r]/.test(text)) text = "'" + text;
     return '"'+text.replace(/"/g,'""')+'"';
   };
   const rows = [fields.map(([label]) => csvValue(label)).join(';')];
-  for (const guest of guests.filter(matches)) rows.push(fields.map(([,key]) => csvValue(guest[key])).join(';'));
+  for (const guest of guests.filter(matches)) rows.push(fields.map(([,key]) => {
+    const value = key === '__companion' ? companionNames(guest) : ['voto','cancion','comentarios'].includes(key) ? sharedValue(guest,key) : guest[key];
+    return csvValue(value);
+  }).join(';'));
   const url = URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const link = element('a');
   link.href = url;
