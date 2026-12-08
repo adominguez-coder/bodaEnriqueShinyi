@@ -302,8 +302,8 @@ function matches(guest) {
   if (cover && category(guest) !== cover) return false;
   const detail = byId('detail-filter').value;
   if (detail === 'allergies' && !hasNeeds(guest)) return false;
-  if (detail === 'songs' && !String(guest.cancion || '').trim()) return false;
-  if (detail === 'comments' && !String(guest.comentarios || '').trim()) return false;
+  if (detail === 'songs' && !String(sharedValue(guest,'cancion')).trim()) return false;
+  if (detail === 'comments' && !String(sharedValue(guest,'comentarios')).trim()) return false;
   return true;
 }
 

@@ -54,6 +54,7 @@ function reflectAllergyGroup(prefix, enabled) {
   options.forEach(option => { option.disabled = !wantsDetail; });
   other.disabled = !otherSelected;
   other.required = otherSelected;
+  other.setCustomValidity(otherSelected && !other.value.trim() ? 'Especifica la necesidad alimentaria.' : '');
   options[0].setCustomValidity(wantsDetail && !options.some(option => option.checked)
     ? 'Selecciona al menos una opción alimentaria.' : '');
 }
@@ -86,6 +87,12 @@ function reflectAttendance() {
   reflectAllergyGroup('partner', withPartner);
 }
 
+form.addEventListener('input', event => {
+  const target = event.target;
+  if (target === fields.allergyOther || target === fields.partnerAllergyOther) {
+    target.setCustomValidity(target.required && !target.value.trim() ? 'Especifica la necesidad alimentaria.' : '');
+  }
+});
 form.addEventListener('change', reflectAttendance);
 reflectAttendance();
 form.addEventListener('submit', async event => {
@@ -150,7 +157,10 @@ form.addEventListener('submit', async event => {
     const data = await reply.json();
     if (!reply.ok && data.code === 'couple_not_ready') throw new Error('couple_not_ready');
     if (!reply.ok || data.ok !== true) throw new Error('service');
-    for (const element of fields) element.disabled = true;
+    form.reset();
+    attempt = undefined;
+    reflectAttendance();
+    submit.disabled = false;
     result.textContent = attending ? '¡Gracias! Hemos recibido tu confirmación. Nos vemos en mayo.' : 'Gracias por avisarnos. Hemos recibido tu respuesta.';
   } catch (error) {
     submit.disabled = false;

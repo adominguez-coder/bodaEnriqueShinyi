@@ -225,6 +225,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .metric-line:last-child, .person-line:last-child { border-bottom: 0; }
 .metric-line strong { color: var(--green); }
+.metric-line > *, .person-line > * { min-width: 0; overflow-wrap: anywhere; }
+.metric-line strong { flex-shrink: 0; }
 #attendance-summary .metric-line:nth-child(1) strong { color: #557447; }
 #attendance-summary .metric-line:nth-child(2) strong { color: #925765; }
 #attendance-summary .metric-line:nth-child(3) strong { color: #586d73; }
@@ -296,6 +298,7 @@ footer { text-align: center; color: var(--muted); font: 600 20px var(--serif); p
 .guest-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
 .guest-table th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 .guest-table td, .guest-table th { padding: 11px 9px; border-bottom: 1px solid #edf1eb; vertical-align: top; }
+.guest-table tbody td:not(:last-child) { max-width: 220px; overflow-wrap: anywhere; }
 .guest-table tbody td:not(:last-child) { padding-top: 23px; }
 .guest-table .guest-card { margin: 0; min-width: 110px; box-shadow: none; }
 .guest-table .guest-card summary { padding: 7px; color: var(--green); }
