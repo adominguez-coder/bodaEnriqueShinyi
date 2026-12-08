@@ -215,35 +215,51 @@ function renderSummary() {
 }
 
 function renderTransport() {
-  const busGuests = guests.filter(needsReturn);
+  const confirmed = guests.filter(attending);
+  const busGuests = confirmed.filter(needsReturn);
+  const pending = confirmed.filter(g => busTrip(g) === 'unknown');
   const container = byId('transport');
   container.replaceChildren();
   const totals = element('article',undefined,'card');
-  totals.append(element('p','Personas por trayecto','eyebrow'),element('h3','Necesidades de transporte'),line('Ida',guests.filter(needsOutbound).length),line('Vuelta',guests.filter(needsReturn).length),line('Sí, trayecto sin indicar',guests.filter(g => attending(g) && busTrip(g) === 'unknown').length));
-  const pending = guests.filter(g => attending(g) && busTrip(g) === 'unknown');
-  if (pending.length) totals.append(element('p','Las respuestas anteriores que solo indican "Sí" necesitan concretar el trayecto.','empty'));
-  for (const guest of pending) totals.append(personLine(guest, 'Trayecto sin indicar'));
+  totals.append(element('p','Plazas necesarias','eyebrow'),element('h3','Resumen de transporte'),line('Ida',confirmed.filter(needsOutbound).length),line('Vuelta',busGuests.length),line('No usarán autobús',confirmed.filter(g => busTrip(g) === 'no').length),line('Sí, trayecto sin indicar',pending.length));
   container.append(totals);
-  for (const [vote,title] of [['A','Opción A · '+schedules.A],['B','Opción B · '+schedules.B],['C','Opción C · '+schedules.C],['','Sin voto']]) {
-    const group = busGuests.filter(g => vote ? sharedValue(g,'voto') === vote : !['A','B','C'].includes(sharedValue(g,'voto')));
-    const card = element('article',undefined,'card');
-    card.append(element('p','Autobús','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
-    for (const guest of group) card.append(personLine(guest,guest.parada || ''));
-    if (!group.length) card.append(element('p','No hay invitados en esta opción.','empty'));
-    container.append(card);
+  // El formulario de pareja comparte una única elección de horarios.
+  const uniqueVotes = list => {
+    const seen = new Set();
+    return list.filter(guest => {
+      const key = String(guest.grupoId || '').trim() || guest.submissionId || guest;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const votes = element('article',undefined,'card');
+  const voters = uniqueVotes(busGuests);
+  votes.append(element('p','Horarios de vuelta','eyebrow'),element('h3','Votaciones'),element('p','Una votación por formulario, también en las confirmaciones de pareja.','empty'));
+  for (const vote of ['A','B','C']) {
+    votes.append(line('Opción '+vote+' · '+schedules[vote],voters.filter(g => sharedValue(g,'voto') === vote).length));
   }
-  const historicVotes = pending.filter(g => ['A','B','C'].includes(sharedValue(g,'voto')));
+  votes.append(line('Sin voto',voters.filter(g => !['A','B','C'].includes(sharedValue(g,'voto'))).length));
+  container.append(votes);
+  const historicVotes = uniqueVotes(pending).filter(g => ['A','B','C'].includes(sharedValue(g,'voto')));
   if (historicVotes.length) {
     const historic = element('article',undefined,'card');
-    historic.append(element('p','Respuestas anteriores','eyebrow'),element('h3','Preferencias de vuelta históricas'),element('p','Estas personas indicaron autobús y votaron horarios, pero no especificaron trayecto. No se incluyen en el total de vuelta.','empty'));
+    historic.append(element('p','Respuestas anteriores','eyebrow'),element('h3','Votaciones históricas'),element('p','No se conoce el trayecto de estas respuestas; sus votos se muestran aparte.','empty'));
     for (const vote of ['A','B','C']) {
       historic.append(line('Opción '+vote+' · '+schedules[vote],historicVotes.filter(g => sharedValue(g,'voto') === vote).length));
     }
-    for (const guest of historicVotes) {
-      const vote = sharedValue(guest,'voto');
-      historic.append(personLine(guest,'Opción '+vote+' · '+schedules[vote]+(guest.parada ? ' · '+guest.parada : '')));
-    }
     container.append(historic);
+  }
+  const groups = [['ida','Solo ida'],['vuelta','Solo vuelta'],['ida_vuelta','Ida y vuelta']];
+  if (pending.length) groups.push(['unknown','Trayecto sin indicar']);
+  for (const [trip,title] of groups) {
+    const group = confirmed.filter(g => busTrip(g) === trip);
+    const card = element('article',undefined,'card');
+    card.append(element('p','Personas por trayecto','eyebrow'),element('h3',title),element('p',group.length+' '+(group.length === 1 ? 'persona' : 'personas')));
+    if (trip === 'unknown') card.append(element('p','Estas respuestas anteriores indican que usarán autobús, pero no especifican el trayecto.','empty'));
+    for (const guest of group) card.append(personLine(guest));
+    if (!group.length) card.append(element('p','No hay invitados en este trayecto.','empty'));
+    container.append(card);
   }
 }
 
