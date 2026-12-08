@@ -256,10 +256,18 @@ function renderFinance() {
     line('Niños',counts.nino),
     line('Sin asignar',counts['sin asignar'])
   );
-  const missing = ['adulto','adolescente','nino'].filter(key => counts[key] && prices[key] === null);
-  const total = ['adulto','adolescente','nino'].reduce((sum,key) => sum + counts[key] * (prices[key] || 0),0);
-  summary.append(line('Coste estimado',missing.length || counts['sin asignar'] ? 'Incompleto' : money(total)));
-  if (missing.length || counts['sin asignar']) summary.append(element('p','Completa los precios y asigna los cubiertos para calcular el total.','empty'));
+  const keys = ['adulto','adolescente','nino'];
+  const missing = keys.filter(key => counts[key] && prices[key] === null);
+  const total = keys.reduce((sum,key) => sum + counts[key] * (prices[key] ?? 0),0);
+  const partial = missing.length > 0 || counts['sin asignar'] > 0;
+  summary.append(line(partial ? 'Coste estimado (parcial)' : 'Coste estimado', money(total)));
+  if (partial) {
+    const labels = {adulto:'adulto',adolescente:'adolescente',nino:'niño'};
+    const pending = [];
+    if (missing.length) pending.push('Falta el precio de ' + missing.map(key => labels[key]).join(', '));
+    if (counts['sin asignar']) pending.push('faltan ' + counts['sin asignar'] + ' cubierto(s) por asignar');
+    summary.append(element('p','Estimación parcial. ' + pending.join('; ') + '.','empty'));
+  }
   const list = byId('finance-guests');
   list.replaceChildren();
   for (const [key,label] of [['adulto','Adultos'],['adolescente','Adolescentes'],['nino','Niños'],['sin asignar','Sin asignar']]) {
@@ -484,13 +492,36 @@ try {
   }
 } catch {}
 
-byId('prices').addEventListener('submit',event => {
-  event.preventDefault();
+function currentPrices() {
   const next = {};
   for (const key of Object.keys(prices)) {
-    const value = byId('prices').elements[key].value;
-    next[key] = value === '' ? null : Number(value);
+    const input = byId('prices').elements[key];
+    const value = input.value === '' ? null : Number(input.value);
+    next[key] = value !== null && Number.isFinite(value) && value >= 0 && value <= 1000000 ? value : null;
   }
+  return next;
+}
+
+const priceForm = byId('prices');
+priceForm.addEventListener('input',event => {
+  if (event.target.matches('input[type="number"]')) {
+    prices = currentPrices();
+    renderFinance();
+  }
+});
+priceForm.querySelectorAll('[data-price-step]').forEach(button => {
+  button.addEventListener('click',() => {
+    const input = button.closest('.price-control').querySelector('input');
+    const current = input.value === '' ? 0 : Number(input.value);
+    if (!Number.isFinite(current)) return;
+    const next = Math.min(1000000, Math.max(0, current + Number(button.dataset.priceStep)));
+    input.value = String(Number(next.toFixed(8)));
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+});
+priceForm.addEventListener('submit',event => {
+  event.preventDefault();
+  const next = currentPrices();
   try {
     localStorage.setItem(priceKey,JSON.stringify(next));
     prices = next;

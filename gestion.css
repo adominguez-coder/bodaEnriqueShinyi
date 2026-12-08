@@ -274,6 +274,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .mini-metric:hover, .mini-metric:focus-visible { border-color: var(--green); }
 .price-form { display: grid; gap: 12px; }
 .price-form button { justify-self: start; }
+.price-field { display: grid; gap: 7px; }
+.price-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: stretch; }
+.price-control input { text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.price-control input::-webkit-outer-spin-button, .price-control input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.price-form .price-adjust { justify-self: stretch; min-width: 44px; min-height: 44px; border: 1px solid #c9d6cb; border-radius: 10px; background: #f5f8f3; color: var(--green); font-size: 20px; line-height: 1; }
+.price-form .price-adjust:hover { background: #e9f0e7; border-color: #9cb3a6; }
 .filters { display: grid; grid-template-columns: 2fr repeat(3, 1fr) .8fr; gap: 12px; margin: 20px 0; }
 .subtle { font-size: 12px; }
 .guest-card { border: 1px solid var(--border); border-radius: 10px; margin: 10px 0; background: #fff; }
