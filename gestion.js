@@ -242,14 +242,14 @@ function transportCard(key, title, eyebrow, group, note = '') {
   const currentPage = Math.max(1,Math.min(transportPages.get(key) || 1,maxPage));
   transportPages.set(key,currentPage);
   const start = (currentPage - 1) * transportPageSize;
-  if (group.length > transportPageSize) {
+  {
     const pagination = element('nav',undefined,'transport-pagination');
     pagination.setAttribute('aria-label','Páginas de '+title);
     const previous = element('button','‹','transport-page-button');
     previous.type = 'button';
     previous.setAttribute('aria-label','Página anterior de '+title);
     previous.disabled = currentPage === 1;
-    const range = element('span',(start + 1)+'–'+Math.min(start + transportPageSize,group.length)+' de '+group.length,'transport-page-range');
+    const range = element('span',(group.length ? start + 1 : 0)+'–'+Math.min(start + transportPageSize,group.length)+' de '+group.length,'transport-page-range');
     range.setAttribute('aria-live','polite');
     range.tabIndex = -1;
     const next = element('button','›','transport-page-button');
