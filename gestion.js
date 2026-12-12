@@ -29,6 +29,7 @@ const needsOutbound = guest => attending(guest) && ['ida','ida_vuelta'].includes
 const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].includes(busTrip(guest));
 const money = value => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + ' €';
 let guests = [];
+let sessionVersion = 0;
 // Group members share transport preference, song and message; legacy rows have no group.
 function companions(guest) {
   const group = String(guest.grupoId || '').trim();
@@ -60,6 +61,7 @@ function signedIn(active) {
   byId('login').hidden = active;
   byId('panel').hidden = !active;
   if (!active) {
+    sessionVersion++;
     guests = [];
     if (byId('guest-dialog').open) byId('guest-dialog').close();
     byId('guest-dialog-title').textContent = '';
@@ -70,6 +72,7 @@ function signedIn(active) {
 }
 
 async function request(path, payload) {
+  const requestSession = sessionVersion;
   if (location.protocol === 'file:') {
     throw new Error('Para acceder, inicia el servidor del proyecto y abre http://localhost:3000/gestion.html.');
   }
@@ -86,7 +89,7 @@ async function request(path, payload) {
   let data;
   try { data = await response.json(); }
   catch { throw new Error('El servidor ha enviado una respuesta inesperada. Vuelve a intentarlo.'); }
-  if (response.status === 401 && path !== 'login') signedIn(false);
+  if (response.status === 401 && path !== 'login' && requestSession === sessionVersion) signedIn(false);
   if (!response.ok) throw Object.assign(new Error(data.error || 'No se ha podido completar la operación.'),{status:response.status});
   return data;
 }
@@ -582,7 +585,7 @@ function guestCard(guest, compact = false) {
       save.disabled = true;
       try {
         await request('guest',{submissionId:guest.submissionId,estado:guest.estado,cubierto:cover.value});
-        await refresh();
+        if (!await refresh()) return;
         message('Cambios guardados para '+fullName(guest)+'.');
       } catch(error) { message(error.message); }
       finally { save.disabled = false; }
@@ -655,13 +658,18 @@ function render() {
 }
 
 async function refresh() {
-  const data = await request('guests');
+  const version = sessionVersion;
+  let data;
+  try { data = await request('guests'); }
+  catch (error) { if (version !== sessionVersion && error.status !== 401) return false; throw error; }
+  if (version !== sessionVersion) return false;
   if (!Array.isArray(data.guests)) throw new Error('No se han podido leer las respuestas de la hoja.');
   guests = data.guests;
   signedIn(true);
   render();
   byId('updated').textContent = new Date().toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
   message('');
+  return true;
 }
 
 let resetPromise;

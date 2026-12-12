@@ -39,3 +39,11 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Modelo y razonamiento: no visibles; se trata de un cambio de texto puntual y comprobable.
 - Controles: revisión del cambio y comprobación de integridad del diff.
 - Cuota y consumo: no visibles.
+
+## 12 de diciembre de 2026 - Auditoría de la web
+
+- Alcance: revisión del formulario, gestión, estilos adaptables e integración; correcciones de conservación de datos durante el envío, acceso sin JavaScript, cierre de sesión y visibilidad de avisos.
+- Modelo y razonamiento: la configuración efectiva del agente principal y de los agentes que heredan su configuración no es visible; no se atribuye un modelo o nivel concreto.
+- Motivo: auditoría de varios flujos y tamaños con riesgos de privacidad, pérdida de datos y accesibilidad; revisión independiente y pruebas aisladas con datos ficticios.
+- Controles: sintaxis, integridad del diff y pruebas simuladas de éxito y fallo de envío y de respuesta de actualización posterior al cierre de sesión. El backend se revisó en lectura sin modificar la hoja. La revisión visual en navegador quedó bloqueada por la conexión al servidor aislado y la falta del ejecutable Chromium.
+- Cuota y consumo: no visibles; no existe medición independiente de este encargo.

@@ -144,7 +144,8 @@ form.addEventListener('submit', async event => {
       return;
     }
   }
-  submit.disabled = true;
+  const previousDisabled = [...form.elements].map(control => [control, control.disabled]);
+  previousDisabled.forEach(([control]) => { control.disabled = true; });
   result.textContent = 'Enviando tu respuesta…';
   let timeout;
   try {
@@ -181,6 +182,8 @@ form.addEventListener('submit', async event => {
     result.textContent = message + ' Tus datos siguen en el formulario.';
   } finally {
     clearTimeout(timeout);
+    previousDisabled.forEach(([control, disabled]) => { control.disabled = disabled; });
+    reflectAttendance();
   }
 });
 

@@ -118,6 +118,9 @@ input, select {
 button:disabled { opacity: .5; cursor: not-allowed; }
 .login-foot { text-align: center; font: italic 22px var(--serif); margin: 24px 0 0; }
 .notice {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
   padding: 13px 18px;
   border: 1px solid #c8dcd3;
   border-left: 3px solid #769b90;

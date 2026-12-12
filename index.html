@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Enrique y Shinyi · 8 de mayo de 2027</title>
 <meta name="theme-color" content="#faf6ee"><link rel="stylesheet" href="styles.css"><script defer src="app.js"></script>
+<noscript><style>#rsvp { display: none !important; }</style></noscript>
 </head>
 <body id="top">
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -66,7 +67,7 @@
     </div>
   </div>
 </section>
-<section class="rsvp" id="confirmacion"><div class="section rsvp-grid"><div class="rsvp-heading"><p class="eyebrow">Confirmación de asistencia</p><h2>¿Nos acompañas?</h2><p>Cuéntanos si vendrás antes del<br><strong>15 de abril de 2027.</strong></p></div><form id="rsvp"><label for="name">Nombre</label><input id="name" name="name" required autocomplete="given-name" maxlength="120"><label for="surname">Apellidos</label><input id="surname" name="surname" autocomplete="family-name" required maxlength="160"><label for="attendance">¿Vendrás a la boda?</label><select id="attendance" name="attendance" required><option value="">Elige una respuesta</option><option value="yes">Sí, asistiré</option><option value="no">No podré asistir</option></select><fieldset id="guest-details"><legend>Detalles de asistencia</legend>
+<section class="rsvp" id="confirmacion"><div class="section rsvp-grid"><div class="rsvp-heading"><p class="eyebrow">Confirmación de asistencia</p><h2>¿Nos acompañas?</h2><p>Cuéntanos si vendrás antes del<br><strong>15 de abril de 2027.</strong></p></div><noscript><p>Para confirmar tu asistencia, activa JavaScript en tu navegador o contacta con los novios.</p></noscript><form id="rsvp" method="post" action="/api/rsvp"><label for="name">Nombre</label><input id="name" name="name" required autocomplete="given-name" maxlength="120"><label for="surname">Apellidos</label><input id="surname" name="surname" autocomplete="family-name" required maxlength="160"><label for="attendance">¿Vendrás a la boda?</label><select id="attendance" name="attendance" required><option value="">Elige una respuesta</option><option value="yes">Sí, asistiré</option><option value="no">No podré asistir</option></select><fieldset id="guest-details"><legend>Detalles de asistencia</legend>
 <label for="partner">¿Vienes con tu pareja?</label>
 <select id="partner" name="partner" required><option value="">Elige una respuesta</option><option value="no">No, confirmo solo mi asistencia</option><option value="yes">Sí, confirmo también a mi pareja</option></select>
 <fieldset class="allergy-group">
