@@ -47,3 +47,10 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Motivo: auditoría de varios flujos y tamaños con riesgos de privacidad, pérdida de datos y accesibilidad; revisión independiente y pruebas aisladas con datos ficticios.
 - Controles: sintaxis, integridad del diff y pruebas simuladas de éxito y fallo de envío y de respuesta de actualización posterior al cierre de sesión. El backend se revisó en lectura sin modificar la hoja. La revisión visual en navegador quedó bloqueada por la conexión al servidor aislado y la falta del ejecutable Chromium.
 - Cuota y consumo: no visibles; no existe medición independiente de este encargo.
+
+## Ajuste de la muestra de color de las damas de honor
+
+- Alcance: indicar azul acero en la pregunta frecuente y aproximar la muestra al tono de la imagen facilitada.
+- Modelo y razonamiento: no visibles; cambio de texto y estilo acotado y verificable.
+- Controles: comprobación del texto, el color y la integridad del diff; la muestra en pantalla es orientativa.
+- Cuota y consumo: no visibles.
