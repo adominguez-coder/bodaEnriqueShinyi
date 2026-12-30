@@ -14,10 +14,11 @@ function staticHexDigest_(value) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,value,Utilities.Charset.UTF_8)
     .map(x=>(x&255).toString(16).padStart(2,'0')).join('');
 }
-function staticPasswordMatches_(provided,expected) {
-  if(typeof provided!=='string'||provided.length>256||typeof expected!=='string'||!expected) return false;
-  const a=staticHexDigest_(provided),b=staticHexDigest_(expected);
-  let d=0; for(let i=0;i<64;i++) d|=a.charCodeAt(i)^b.charCodeAt(i);
+function staticPasswordMatches_(provided,expected,secret) {
+  if(typeof provided!=='string'||!provided||provided.length>256||typeof expected!=='string'||!/^[0-9a-f]{64}$/.test(expected)||typeof secret!=='string'||!secret) return false;
+  const a=Utilities.computeHmacSha256Signature(provided,secret,Utilities.Charset.UTF_8)
+    .map(x=>(x&255).toString(16).padStart(2,'0')).join('');
+  let d=0; for(let i=0;i<64;i++) d|=a.charCodeAt(i)^expected.charCodeAt(i);
   return d===0;
 }
 function staticRequireObject_(x) {
@@ -107,11 +108,11 @@ function staticDispatch_(data) {
         return staticReply_(true,{schema:'bus-trip-v1',...(guests.length===2?{version:'couple-v1'}:{})});
       }
       if(action==='login') {
-        const expected=props.getProperty('STATIC_ADMIN_PASSWORD');
-        if(!expected) staticFail_('service','La contraseña del panel está pendiente de configuración.');
+        const expected=props.getProperty('STATIC_ADMIN_VERIFIER'),secret=props.getProperty('API_SECRET');
+        if(typeof expected!=='string'||!/^[0-9a-f]{64}$/.test(expected)||!secret) staticFail_('service','La contraseña del panel está pendiente de configuración.');
         staticRate_(props,'STATIC_RATE_LOGIN',25,15*60000);
         const d=staticRequireObject_(data.payload);
-        if(!staticPasswordMatches_(d.password,expected)) staticFail_('unauthorized','Contraseña incorrecta.');
+        if(!staticPasswordMatches_(d.password,expected,secret)) staticFail_('unauthorized','Contraseña incorrecta.');
         return staticReply_(true,{sessionToken:staticNewSession_()});
       }
       const key=staticRequireSession_(data.sessionToken);
