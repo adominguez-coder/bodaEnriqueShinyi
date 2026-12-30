@@ -54,3 +54,5 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Modelo y razonamiento: no visibles; cambio de texto y estilo acotado y verificable.
 - Controles: comprobación del texto, el color y la integridad del diff; la muestra en pantalla es orientativa.
 - Cuota y consumo: no visibles.
+
+- 2026-12-30: Backend PHP para despliegue Plesk, sin variables de entorno; compatibilidad Node, seguridad, idempotencia Apps Script y QA sintético. Modelo/nivel/cuota no visibles. Sin credenciales, datos reales ni cambios en producción.

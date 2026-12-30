@@ -6,3 +6,9 @@
 credentials*.json
 node_modules/
 
+
+# Nunca versionar la configuración ni el estado de PHP privado
+boda-private/
+config.php
+rate.json
+sess_*

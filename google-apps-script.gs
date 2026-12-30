@@ -1,7 +1,7 @@
 /**
  * API privada de invitados para la boda de Enrique y Shinyi.
  * Configurar API_SECRET en Propiedades del script antes de desplegar.
- * Las llamadas deben realizarse exclusivamente desde el servidor Node.
+ * Las llamadas deben realizarse exclusivamente desde el servidor autorizado.
  */
 const SPREADSHEET_ID = '1klyAyBD1vmn8LgoX7HwSIhoMBK4o5GQUNR9Jx-weqG8';
 const SHEET_NAME = 'Invitados';
@@ -168,7 +168,7 @@ function doPost(event) {
     if (!['capabilities', 'addGuest', 'addGuests', 'listGuests', 'updateGuest'].includes(data.action)) {
       throw new Error('Operación no válida');
     }
-    if (data.action === 'capabilities') return json_({ok:true, schema:'bus-trip-v1'});
+    if (data.action === 'capabilities') return json_({ok:true, schema:'bus-trip-v1', couples:'couple-v1'});
 
     // El bloqueo también protege la comprobación de duplicados y la escritura.
     const lock = LockService.getScriptLock();

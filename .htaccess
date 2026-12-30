@@ -1,0 +1,4 @@
+# Production PHP routing: existing public frontend remains unchanged.
+# Merge these lines into any existing Plesk httpdocs/.htaccess; do not overwrite unrelated rules.
+RewriteEngine On
+RewriteRule ^api/(rsvp|login|logout|guest|guests)/?$ api.php?action=$1 [END]

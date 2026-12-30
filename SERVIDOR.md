@@ -1,5 +1,7 @@
 # Servidor de la boda
 
+> **Plesk / httpdocs**: para producción sin Node ni variables de entorno, usa [SERVIDOR-PHP.md](SERVIDOR-PHP.md). Esta guía mantiene el flujo Node local y la alternativa de despliegue Node.
+
 El mismo proceso Node sirve la invitación, recibe las confirmaciones y protege el panel de invitados en `/gestion.html`. Requiere Node 22 o superior. Utiliza módulos incluidos con Node.
 
 ## Configuración local
