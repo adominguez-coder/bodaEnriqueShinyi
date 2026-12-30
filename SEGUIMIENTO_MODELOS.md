@@ -56,3 +56,5 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Cuota y consumo: no visibles.
 
 - 2026-12-30: Backend PHP para despliegue Plesk, sin variables de entorno; compatibilidad Node, seguridad, idempotencia Apps Script y QA sintético. Modelo/nivel/cuota no visibles. Sin credenciales, datos reales ni cambios en producción.
+
+- 2026-12-30: variante estática con adaptador navegador, Apps Script autenticado para gestión y RSVP acotado, pruebas CORS real sin credenciales y fixtures independientes; modelo, nivel y cuota no visibles. Sin despliegue o datos reales.
