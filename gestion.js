@@ -30,6 +30,7 @@ const needsReturn = guest => attending(guest) && ['vuelta','ida_vuelta'].include
 const money = value => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.') + ' €';
 let guests = [];
 let sessionVersion = 0;
+let logoutPending = false;
 // Group members share transport preference, song and message; legacy rows have no group.
 function companions(guest) {
   const group = String(guest.grupoId || '').trim();
@@ -67,7 +68,11 @@ function signedIn(active) {
     byId('guest-dialog-title').textContent = '';
     byId('guest-dialog-details').replaceChildren();
     byId('password').value = '';
-    for (const id of ['metrics','attendance-summary','bus-summary','latest','transport','catering','guests','finance-guests']) byId(id).replaceChildren();
+    byId('search').value = '';
+    byId('updated').textContent = 'Sin actualizar';
+    byId('list-count').textContent = '';
+    byId('page-label').textContent = '';
+    for (const id of ['metrics','attendance-summary','bus-summary','latest','transport','catering-counts','catering','guests','finance-summary','finance-guests']) byId(id).replaceChildren();
   }
 }
 
@@ -77,19 +82,27 @@ async function request(path, payload) {
     throw new Error('Para acceder, inicia el servidor del proyecto y abre http://localhost:3000/gestion.html.');
   }
   const options = payload === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
+  const sessionChanged = () => path !== 'logout' && requestSession !== sessionVersion;
+  const staleSessionError = () => Object.assign(new Error('La sesión ha cambiado.'), {sessionChanged:true});
   let response;
   try {
     response = await fetch('/api/' + path,{...options,cache:'no-store'});
   } catch {
+    if (sessionChanged()) throw staleSessionError();
     throw new Error('No se puede conectar con el servidor de la boda. Comprueba que esté iniciado.');
   }
+  if (sessionChanged()) throw staleSessionError();
   if (!(response.headers.get('content-type') || '').includes('application/json')) {
     throw new Error('Esta página necesita el servidor de la boda. Inícialo y abre http://localhost:3000/gestion.html.');
   }
   let data;
   try { data = await response.json(); }
-  catch { throw new Error('El servidor ha enviado una respuesta inesperada. Vuelve a intentarlo.'); }
-  if (response.status === 401 && path !== 'login' && requestSession === sessionVersion) signedIn(false);
+  catch {
+    if (sessionChanged()) throw staleSessionError();
+    throw new Error('El servidor ha enviado una respuesta inesperada. Vuelve a intentarlo.');
+  }
+  if (sessionChanged()) throw staleSessionError();
+  if (response.status === 401 && !['login','logout'].includes(path) && requestSession === sessionVersion) signedIn(false);
   if (!response.ok) throw Object.assign(new Error(data.error || 'No se ha podido completar la operación.'),{status:response.status});
   return data;
 }
@@ -584,10 +597,12 @@ function guestCard(guest, compact = false) {
       event.preventDefault();
       save.disabled = true;
       try {
+        const version = sessionVersion;
         await request('guest',{submissionId:guest.submissionId,estado:guest.estado,cubierto:cover.value});
+        if (version !== sessionVersion) return;
         if (!await refresh()) return;
         message('Cambios guardados para '+fullName(guest)+'.');
-      } catch(error) { message(error.message); }
+      } catch(error) { if (!error.sessionChanged && !logoutPending) message(error.message); }
       finally { save.disabled = false; }
     });
     content.append(form);
@@ -695,6 +710,7 @@ window.addEventListener('pageshow', event => {
 byId('login').addEventListener('submit',async event => {
   event.preventDefault();
   const button = byId('login').querySelector('button');
+  if (logoutPending) return;
   button.disabled = true;
   message('Comprobando acceso...');
   try {
@@ -705,19 +721,37 @@ byId('login').addEventListener('submit',async event => {
     message('Acceso correcto. Cargando respuestas...');
     try { await refresh(); }
     catch(error) {
-      if (error.status === 401) throw error;
+      if (error.status === 401 || error.sessionChanged) throw error;
+      if (logoutPending) return;
       message('Has accedido, pero no se han podido cargar las respuestas. Comprueba la conexión del servidor con Google Sheets y pulsa «Actualizar datos».');
     }
-  } catch(error) { message(error.message); }
-  finally { button.disabled = false; }
+  } catch(error) { if (!error.sessionChanged && !logoutPending) message(error.message); }
+  finally { button.disabled = logoutPending; }
 });
 
 byId('logout').addEventListener('click',async () => {
+  if (logoutPending) return;
+  logoutPending = true;
+  // Start revocation while the adapter still holds the old session token.
+  const revocation = request('logout',{});
+  signedIn(false); // Immediately discard local guest data and hide the private panel.
+  const version = sessionVersion;
+  const button = byId('login').querySelector('button');
+  button.disabled = true;
+  message('Sesión cerrada en este navegador. Comprobando el cierre en el servidor…');
   try {
-    await request('logout',{});
-    signedIn(false);
-    message('Sesión cerrada.');
-  } catch(error) { message(error.message); }
+    await revocation;
+    if (version === sessionVersion) message('Sesión cerrada.');
+  } catch(error) {
+    if (version === sessionVersion) {
+      if (error.status === 401) message('Sesión cerrada.');
+      else message('Sesión cerrada en este navegador. No se pudo confirmar el cierre en el servidor. Puedes volver a acceder.');
+    }
+  } finally {
+    logoutPending = false;
+    resetPromise = undefined;
+    button.disabled = false;
+  }
 });
 
 byId('refresh').addEventListener('click',async () => {
@@ -725,7 +759,7 @@ byId('refresh').addEventListener('click',async () => {
   button.disabled = true;
   message('Actualizando respuestas...');
   try { await refresh(); }
-  catch(error) { message(error.message); }
+  catch(error) { if (!error.sessionChanged && !logoutPending) message(error.message); }
   finally { button.disabled = false; }
 });
 
