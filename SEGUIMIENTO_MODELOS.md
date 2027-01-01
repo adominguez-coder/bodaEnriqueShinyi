@@ -65,3 +65,10 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - Modelo y razonamiento: no visibles; corrección acotada con impacto en sesión y privacidad, priorizando verificación en el navegador.
 - Controles: reproducción del fallo previo y seis escenarios satisfactorios en Chromium headless utilizando la página de gestión de main, el adaptador estático real y un backend aislado con datos ficticios: éxito, respuesta HTTP 503, fallo de red, error de contrato 503, sesión no autorizada y respuesta de actualización atrasada. Se comprobó el cierre local inmediato, eliminación de datos visibles, mensajes coherentes con el resultado remoto y nuevo acceso posterior. Ninguna solicitud a producción ni escritura de datos reales. La causa del 503 del servicio real y el despliegue Plesk no se han verificado.
 - Cuota y consumo: no visibles.
+
+## 1 de enero de 2027 - Recuperación del formulario RSVP público
+
+- Alcance: index.html no cargaba el adaptador estático conectado a Google; se añade exactamente el mismo script y endpoint público de gestion.html antes de app.js, sin cambiar campos, diseño, datos ni credenciales.
+- Modelo y razonamiento: no visibles; corrección focal con riesgo de pérdida de confirmaciones y prueba de contrato.
+- Controles: GET producción confirmó ausencia del adaptador en portada y presencia en gestión; el Apps Script existente devolvió HTTP 200, CORS y capacidades bus-trip-v1 y couple-v1 sin escritura. Sintaxis y diff válidos, cinco escenarios de transporte/confirmación/rechazo con datos ficticios. El despliegue Plesk y escritura de extremo a extremo deben comprobarse aparte.
+- Cuota y consumo: no visibles.
