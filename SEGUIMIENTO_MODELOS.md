@@ -58,3 +58,10 @@ Registro de decisiones para este proyecto. «No visible» significa que el entor
 - 2026-12-30: Backend PHP para despliegue Plesk, sin variables de entorno; compatibilidad Node, seguridad, idempotencia Apps Script y QA sintético. Modelo/nivel/cuota no visibles. Sin credenciales, datos reales ni cambios en producción.
 
 - 2026-12-30: variante estática con adaptador navegador, Apps Script autenticado para gestión y RSVP acotado, pruebas CORS real sin credenciales y fixtures independientes; modelo, nivel y cuota no visibles. Sin despliegue o datos reales.
+
+## 1 de enero de 2027 - Cierre de sesión resistente a fallos remotos
+
+- Alcance: ocultación inmediata del panel, eliminación de los datos de invitados de la memoria y vistas locales, tratamiento diferenciado entre cierre local y confirmación de revocación remota, y protección frente a respuestas de una sesión anterior.
+- Modelo y razonamiento: no visibles; corrección acotada con impacto en sesión y privacidad, priorizando verificación en el navegador.
+- Controles: reproducción del fallo previo y seis escenarios satisfactorios en Chromium headless utilizando la página de gestión de main, el adaptador estático real y un backend aislado con datos ficticios: éxito, respuesta HTTP 503, fallo de red, error de contrato 503, sesión no autorizada y respuesta de actualización atrasada. Se comprobó el cierre local inmediato, eliminación de datos visibles, mensajes coherentes con el resultado remoto y nuevo acceso posterior. Ninguna solicitud a producción ni escritura de datos reales. La causa del 503 del servicio real y el despliegue Plesk no se han verificado.
+- Cuota y consumo: no visibles.
